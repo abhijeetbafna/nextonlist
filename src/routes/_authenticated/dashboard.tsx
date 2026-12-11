@@ -26,9 +26,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — NextOnList" },
-      { name: "description", content: "See completion rates, priority mix and workload across the week, month and year." },
+      {
+        name: "description",
+        content: "See completion rates, priority mix and workload across the week, month and year.",
+      },
       { property: "og:title", content: "Dashboard — NextOnList" },
-      { property: "og:description", content: "See completion rates, priority mix and workload across the week, month and year." },
+      {
+        property: "og:description",
+        content: "See completion rates, priority mix and workload across the week, month and year.",
+      },
     ],
   }),
   component: DashboardPage,
@@ -114,7 +120,9 @@ function DashboardPage() {
         name = start.toLocaleDateString(undefined, { weekday: "short" });
       }
       const within = (iso: string | null) =>
-        !!iso && new Date(iso).getTime() >= start.getTime() && new Date(iso).getTime() < end.getTime();
+        !!iso &&
+        new Date(iso).getTime() >= start.getTime() &&
+        new Date(iso).getTime() < end.getTime();
       buckets.push({
         name,
         created: tasks.filter((t) => within(t.created_at)).length,
@@ -158,9 +166,26 @@ function DashboardPage() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={ListTodo} label="Tasks" value={parents.length} hint={`${subs.length} sub-tasks`} />
-        <StatCard icon={CheckCircle2} label="Completed" value={done.length} hint={`${rate}% completion`} tone="success" />
-        <StatCard icon={AlertTriangle} label="Overdue" value={overdue.length} hint="across all time" tone="danger" />
+        <StatCard
+          icon={ListTodo}
+          label="Tasks"
+          value={parents.length}
+          hint={`${subs.length} sub-tasks`}
+        />
+        <StatCard
+          icon={CheckCircle2}
+          label="Completed"
+          value={done.length}
+          hint={`${rate}% completion`}
+          tone="success"
+        />
+        <StatCard
+          icon={AlertTriangle}
+          label="Overdue"
+          value={overdue.length}
+          hint="across all time"
+          tone="danger"
+        />
         <StatCard
           icon={Clock}
           label="Habits today"
@@ -177,11 +202,29 @@ function DashboardPage() {
               <LineChart data={trend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} width={28} />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={12}
+                  width={28}
+                />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="created" stroke="var(--primary)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="completed" stroke="#10b981" strokeWidth={2} dot={false} />
+                <Line
+                  type="monotone"
+                  dataKey="created"
+                  stroke="var(--primary)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="completed"
+                  stroke="#10b981"
+                  strokeWidth={2}
+                  dot={false}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -193,7 +236,13 @@ function DashboardPage() {
             {priorityData.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={priorityData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80}>
+                  <Pie
+                    data={priorityData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={50}
+                    outerRadius={80}
+                  >
                     {priorityData.map((d) => (
                       <Cell key={d.name} fill={d.color} />
                     ))}
@@ -203,7 +252,9 @@ function DashboardPage() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="pt-20 text-center text-sm text-muted-foreground">No tasks in this range yet.</p>
+              <p className="pt-20 text-center text-sm text-muted-foreground">
+                No tasks in this range yet.
+              </p>
             )}
           </div>
         </div>
@@ -217,13 +268,22 @@ function DashboardPage() {
               <BarChart
                 data={[
                   { name: "To Do", value: scoped.filter((t) => t.status === "todo").length },
-                  { name: "In Progress", value: scoped.filter((t) => t.status === "in_progress").length },
+                  {
+                    name: "In Progress",
+                    value: scoped.filter((t) => t.status === "in_progress").length,
+                  },
                   { name: "Done", value: done.length },
                 ]}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} width={28} />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={12}
+                  width={28}
+                />
                 <Tooltip />
                 <Bar dataKey="value" fill="var(--primary)" radius={[8, 8, 0, 0]} />
               </BarChart>
@@ -253,7 +313,9 @@ function DashboardPage() {
                 </span>
               </li>
             ))}
-            {!upcoming.length && <li className="py-6 text-center text-sm text-muted-foreground">Nothing scheduled.</li>}
+            {!upcoming.length && (
+              <li className="py-6 text-center text-sm text-muted-foreground">Nothing scheduled.</li>
+            )}
           </ul>
         </div>
       </div>

@@ -10,9 +10,21 @@ import { formatRange, isOverdue } from "@/lib/task-utils";
 
 const COLUMNS: { id: Status; title: string; badgeClass: string }[] = [
   { id: "todo", title: "To Do", badgeClass: "bg-slate-500/10 text-slate-600 dark:text-slate-400" },
-  { id: "in_progress", title: "In Progress", badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-  { id: "on_hold", title: "On Hold", badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  { id: "done", title: "Done", badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  {
+    id: "in_progress",
+    title: "In Progress",
+    badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  },
+  {
+    id: "on_hold",
+    title: "On Hold",
+    badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  {
+    id: "done",
+    title: "Done",
+    badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
 ];
 
 export function KanbanBoard({
@@ -61,7 +73,12 @@ export function KanbanBoard({
             <header className="mb-3 flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold">{col.title}</h3>
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider", col.badgeClass)}>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                    col.badgeClass,
+                  )}
+                >
                   {col.title}
                 </span>
               </div>
@@ -117,7 +134,9 @@ export function KanbanBoard({
                       <div className="mt-3 rounded-xl border bg-muted/30 p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                           <span>Sub-tasks</span>
-                          <span>{kids.filter((k) => k.status === "done").length}/{kids.length}</span>
+                          <span>
+                            {kids.filter((k) => k.status === "done").length}/{kids.length}
+                          </span>
                         </div>
                         <ul className="space-y-1">
                           {kids.map((kid) => (
@@ -131,7 +150,8 @@ export function KanbanBoard({
                                   update.mutate({
                                     id: kid.id,
                                     status: kid.status === "done" ? "todo" : "done",
-                                    completed_at: kid.status === "done" ? null : new Date().toISOString(),
+                                    completed_at:
+                                      kid.status === "done" ? null : new Date().toISOString(),
                                   })
                                 }
                                 className="size-3.5 cursor-pointer"
@@ -142,7 +162,8 @@ export function KanbanBoard({
                                 params={{ taskId: kid.id }}
                                 className={cn(
                                   "truncate min-w-0 flex-1 font-medium hover:underline",
-                                  kid.status === "done" && "line-through text-muted-foreground opacity-70",
+                                  kid.status === "done" &&
+                                    "line-through text-muted-foreground opacity-70",
                                 )}
                               >
                                 {kid.title}

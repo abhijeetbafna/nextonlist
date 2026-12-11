@@ -60,7 +60,11 @@ export function TaskList({
     });
 
   if (!roots.length) {
-    return <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{emptyLabel}</p>;
+    return (
+      <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+        {emptyLabel}
+      </p>
+    );
   }
 
   return (
@@ -96,7 +100,11 @@ export function TaskList({
       </ul>
 
       <TaskDialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)} task={editing} />
-      <TaskDialog open={!!subParent} onOpenChange={(v) => !v && setSubParent(null)} parent={subParent} />
+      <TaskDialog
+        open={!!subParent}
+        onOpenChange={(v) => !v && setSubParent(null)}
+        parent={subParent}
+      />
     </>
   );
 }
@@ -141,14 +149,23 @@ function TaskRowComponent({
   return (
     <div className={cn("flex items-start gap-3 px-4 py-3", nested && "pl-10")}>
       {expandable ? (
-        <button onClick={onToggle} aria-label="Toggle sub-tasks" className="mt-0.5 text-muted-foreground">
+        <button
+          onClick={onToggle}
+          aria-label="Toggle sub-tasks"
+          className="mt-0.5 text-muted-foreground"
+        >
           <ChevronRight className={cn("size-4 transition-transform", expanded && "rotate-90")} />
         </button>
       ) : (
         <span className="mt-0.5 w-4" />
       )}
 
-      <Checkbox checked={done} onCheckedChange={toggleDone} className="mt-1" aria-label="Complete task" />
+      <Checkbox
+        checked={done}
+        onCheckedChange={toggleDone}
+        className="mt-1"
+        aria-label="Complete task"
+      />
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +217,10 @@ function TaskRowComponent({
         {task.description && (
           <div className="mt-1 text-sm text-muted-foreground">
             <p className={cn(!showNotes && "line-clamp-1")}>{task.description}</p>
-            <button className="text-xs font-semibold text-primary" onClick={() => setShowNotes((v) => !v)}>
+            <button
+              className="text-xs font-semibold text-primary"
+              onClick={() => setShowNotes((v) => !v)}
+            >
               {showNotes ? "Show less" : "Show more"}
             </button>
           </div>
@@ -209,8 +229,8 @@ function TaskRowComponent({
 
       <div className="flex shrink-0 items-center gap-1">
         {/* Dynamic Start / Pause Toggle Button */}
-        {task.status !== "done" && (
-          task.status === "in_progress" ? (
+        {task.status !== "done" &&
+          (task.status === "in_progress" ? (
             <Button
               variant="ghost"
               size="sm"
@@ -238,8 +258,7 @@ function TaskRowComponent({
               <Play className="size-3.5 fill-current" />
               <span>{task.status === "on_hold" ? "Resume" : "Start"}</span>
             </Button>
-          )
-        )}
+          ))}
 
         {/* Dynamic Complete / Reopen Button */}
         {task.status === "done" ? (
@@ -261,7 +280,11 @@ function TaskRowComponent({
             variant="ghost"
             size="sm"
             onClick={() => {
-              update.mutate({ id: task.id, status: "done", completed_at: new Date().toISOString() });
+              update.mutate({
+                id: task.id,
+                status: "done",
+                completed_at: new Date().toISOString(),
+              });
               toast.success(`Completed “${task.title}”`);
             }}
             className="h-8 gap-1.5 text-xs font-semibold text-emerald-600 hover:bg-emerald-500/15 dark:text-emerald-400 border border-emerald-500/20 cursor-pointer"

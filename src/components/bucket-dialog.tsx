@@ -16,9 +16,30 @@ import type { Bucket } from "@/lib/types";
 import { LABEL_COLORS } from "@/lib/types";
 
 const EMOJI_PRESETS = [
-  "🏠", "💼", "🚀", "🎯", "📚", "🛍️", "🎨", "💡",
-  "🔥", "⚡", "🌟", "📌", "✈️", "💰", "💻", "🏆",
-  "🎮", "🏋️", "🎵", "☕", "🌱", "🛠️", "❤️", "📅"
+  "🏠",
+  "💼",
+  "🚀",
+  "🎯",
+  "📚",
+  "🛍️",
+  "🎨",
+  "💡",
+  "🔥",
+  "⚡",
+  "🌟",
+  "📌",
+  "✈️",
+  "💰",
+  "💻",
+  "🏆",
+  "🎮",
+  "🏋️",
+  "🎵",
+  "☕",
+  "🌱",
+  "🛠️",
+  "❤️",
+  "📅",
 ];
 
 interface Props {
@@ -126,7 +147,9 @@ export function BucketDialog({ open, onOpenChange, bucket }: Props) {
                   type="button"
                   onClick={() => setColor(c)}
                   className={`size-7 rounded-full transition-all cursor-pointer ${
-                    color === c ? "ring-2 ring-offset-2 ring-primary scale-110" : "opacity-80 hover:opacity-100"
+                    color === c
+                      ? "ring-2 ring-offset-2 ring-primary scale-110"
+                      : "opacity-80 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: c }}
                 />
@@ -139,7 +162,11 @@ export function BucketDialog({ open, onOpenChange, bucket }: Props) {
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={create.isPending || update.isPending} className="cursor-pointer">
+          <Button
+            onClick={handleSave}
+            disabled={create.isPending || update.isPending}
+            className="cursor-pointer"
+          >
             {bucket ? "Save changes" : "Create bucket"}
           </Button>
         </DialogFooter>

@@ -10,9 +10,15 @@ export const Route = createFileRoute("/_authenticated/board")({
   head: () => ({
     meta: [
       { title: "Board — NextOnList" },
-      { name: "description", content: "Drag tasks between To Do, In Progress and Done on the NextOnList board." },
+      {
+        name: "description",
+        content: "Drag tasks between To Do, In Progress and Done on the NextOnList board.",
+      },
       { property: "og:title", content: "Board — NextOnList" },
-      { property: "og:description", content: "Drag tasks between To Do, In Progress and Done on the NextOnList board." },
+      {
+        property: "og:description",
+        content: "Drag tasks between To Do, In Progress and Done on the NextOnList board.",
+      },
     ],
   }),
   component: BoardPage,
@@ -32,7 +38,9 @@ function BoardPage() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Switch id="subs" checked={showSubtasks} onCheckedChange={setShowSubtasks} />
-          <Label htmlFor="subs" className="text-sm">Show sub-tasks</Label>
+          <Label htmlFor="subs" className="text-sm">
+            Show sub-tasks
+          </Label>
         </div>
       </header>
 

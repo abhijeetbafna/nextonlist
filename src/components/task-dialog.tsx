@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronRight, Clock, Paperclip, Plus, Trash2, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Clock,
+  Paperclip,
+  Plus,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -32,7 +41,15 @@ import {
   useLabels,
   useTaskMutations,
 } from "@/lib/api";
-import { LABEL_COLORS, PRIORITIES, STATUSES, type Priority, type Status, type Task } from "@/lib/types";
+import {
+  LABEL_COLORS,
+  PRIORITIES,
+  STATUSES,
+  type Priority,
+  type Status,
+  type Task,
+} from "@/lib/types";
+import { ATTACHMENT_ACCEPT } from "@/lib/attachment-validation";
 import { fromLocalInput, toLocalInput } from "@/lib/task-utils";
 
 interface Props {
@@ -131,7 +148,8 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
     return null;
   }, [parent, start, end]);
 
-  const rangeError = start && end && new Date(end) < new Date(start) ? "End must be after start." : null;
+  const rangeError =
+    start && end && new Date(end) < new Date(start) ? "End must be after start." : null;
 
   function validateStep1() {
     if (!title.trim()) {
@@ -208,7 +226,7 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
         toast.success("Task updated");
       } else {
         const createdParent = await create.mutateAsync(payload);
-        
+
         // Save batch sub-tasks if user added any in step 2
         if (includeSubtasks && draftSubtasks.length > 0 && createdParent?.id) {
           for (const sub of draftSubtasks) {
@@ -242,7 +260,12 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
           <div className="flex items-center justify-between gap-2">
             <DialogTitle className="flex items-center gap-2">
               {task ? "Edit task" : parent ? "New sub-task" : "Create new task"}
-              {parent && <span className="text-muted-foreground font-normal text-sm"> · under “{parent.title}”</span>}
+              {parent && (
+                <span className="text-muted-foreground font-normal text-sm">
+                  {" "}
+                  · under “{parent.title}”
+                </span>
+              )}
             </DialogTitle>
           </div>
 
@@ -251,7 +274,9 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               <span
                 className={cn(
                   "flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
-                  step === 1 ? "bg-primary text-primary-foreground font-bold" : "text-muted-foreground",
+                  step === 1
+                    ? "bg-primary text-primary-foreground font-bold"
+                    : "text-muted-foreground",
                 )}
               >
                 1. Task details
@@ -260,7 +285,9 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               <span
                 className={cn(
                   "flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors",
-                  step === 2 ? "bg-primary text-primary-foreground font-bold" : "text-muted-foreground",
+                  step === 2
+                    ? "bg-primary text-primary-foreground font-bold"
+                    : "text-muted-foreground",
                 )}
               >
                 2. Sub-tasks (Optional)
@@ -281,7 +308,12 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
           <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="t-title">Title</Label>
-              <Input id="t-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What needs doing?" />
+              <Input
+                id="t-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="What needs doing?"
+              />
             </div>
 
             <div className="grid gap-2">
@@ -298,11 +330,21 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="t-start">Starts</Label>
-                <Input id="t-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
+                <Input
+                  id="t-start"
+                  type="datetime-local"
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="t-end">Deadline</Label>
-                <Input id="t-end" type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
+                <Input
+                  id="t-end"
+                  type="datetime-local"
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                />
               </div>
             </div>
 
@@ -316,10 +358,14 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               <div className="grid gap-2">
                 <Label>Priority</Label>
                 <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {PRIORITIES.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                      <SelectItem key={p.value} value={p.value}>
+                        {p.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -327,10 +373,14 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               <div className="grid gap-2">
                 <Label>Status</Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as Status)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {STATUSES.map((s) => (
-                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      <SelectItem key={s.value} value={s.value}>
+                        {s.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -338,10 +388,14 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               <div className="grid gap-2">
                 <Label>Bucket</Label>
                 <Select value={bucketId} onValueChange={setBucketId} disabled={!!parent}>
-                  <SelectTrigger><SelectValue placeholder="Pick one" /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pick one" />
+                  </SelectTrigger>
                   <SelectContent>
                     {buckets.map((b) => (
-                      <SelectItem key={b.id} value={b.id}>{b.icon} {b.name}</SelectItem>
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.icon} {b.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -352,7 +406,9 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               <div className="grid gap-2">
                 <Label>Repeats</Label>
                 <Select value={recurrence} onValueChange={setRecurrence}>
-                  <SelectTrigger className="sm:w-56"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="sm:w-56">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Does not repeat</SelectItem>
                     <SelectItem value="daily">Daily</SelectItem>
@@ -392,13 +448,20 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                         onClick={() => setNewLabelColor(c)}
                         className={cn(
                           "size-5 rounded-full cursor-pointer transition-transform",
-                          newLabelColor === c ? "ring-2 ring-primary scale-110" : "opacity-70 hover:opacity-100",
+                          newLabelColor === c
+                            ? "ring-2 ring-primary scale-110"
+                            : "opacity-70 hover:opacity-100",
                         )}
                         style={{ backgroundColor: c }}
                       />
                     ))}
                   </div>
-                  <Button type="button" size="sm" className="h-8 text-xs cursor-pointer" onClick={handleCreateInlineLabel}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 text-xs cursor-pointer"
+                    onClick={handleCreateInlineLabel}
+                  >
                     Add
                   </Button>
                 </div>
@@ -406,7 +469,9 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
 
               <div className="flex flex-wrap gap-2">
                 {labels.length === 0 && !showNewLabel && (
-                  <p className="text-xs text-muted-foreground">No labels yet. Click "+ New label" to create one.</p>
+                  <p className="text-xs text-muted-foreground">
+                    No labels yet. Click "+ New label" to create one.
+                  </p>
                 )}
                 {labels.map((l) => {
                   const on = labelIds.includes(l.id);
@@ -415,11 +480,15 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                       key={l.id}
                       type="button"
                       onClick={() =>
-                        setLabelIds((prev) => (on ? prev.filter((x) => x !== l.id) : [...prev, l.id]))
+                        setLabelIds((prev) =>
+                          on ? prev.filter((x) => x !== l.id) : [...prev, l.id],
+                        )
                       }
                       className={cn(
                         "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
-                        on ? "ring-2 ring-offset-1 ring-offset-card" : "opacity-60 hover:opacity-100",
+                        on
+                          ? "ring-2 ring-offset-1 ring-offset-card"
+                          : "opacity-60 hover:opacity-100",
                       )}
                       style={{ backgroundColor: `${l.color}1f`, color: l.color }}
                     >
@@ -438,12 +507,15 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
             <div className="rounded-xl border bg-muted/30 p-3 text-xs space-y-1">
               <p className="font-bold text-foreground">Task: “{title}”</p>
               <p className="text-muted-foreground">
-                Timeframe: {start ? new Date(start).toLocaleString() : "No start"} → {end ? new Date(end).toLocaleString() : "No deadline"}
+                Timeframe: {start ? new Date(start).toLocaleString() : "No start"} →{" "}
+                {end ? new Date(end).toLocaleString() : "No deadline"}
               </p>
             </div>
 
             <div className="rounded-xl border p-4 space-y-3 bg-card">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Add a Sub-task</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Add a Sub-task
+              </p>
               <div className="grid gap-3">
                 <Input
                   value={subTitle}
@@ -471,11 +543,18 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div className="flex items-center gap-2">
                     <Label className="text-xs">Priority:</Label>
-                    <Select value={subPriority} onValueChange={(v) => setSubPriority(v as Priority)}>
-                      <SelectTrigger className="w-32 h-8 text-xs"><SelectValue /></SelectTrigger>
+                    <Select
+                      value={subPriority}
+                      onValueChange={(v) => setSubPriority(v as Priority)}
+                    >
+                      <SelectTrigger className="w-32 h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
                         {PRIORITIES.map((p) => (
-                          <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                          <SelectItem key={p.value} value={p.value}>
+                            {p.label}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -499,18 +578,26 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
               ) : (
                 <ul className="space-y-2 max-h-48 overflow-y-auto">
                   {draftSubtasks.map((sub, idx) => (
-                    <li key={sub.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs bg-muted/20">
+                    <li
+                      key={sub.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs bg-muted/20"
+                    >
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold truncate">{idx + 1}. {sub.title}</p>
+                        <p className="font-bold truncate">
+                          {idx + 1}. {sub.title}
+                        </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {sub.start ? new Date(sub.start).toLocaleDateString() : ""} → {sub.end ? new Date(sub.end).toLocaleDateString() : ""}
+                          {sub.start ? new Date(sub.start).toLocaleDateString() : ""} →{" "}
+                          {sub.end ? new Date(sub.end).toLocaleDateString() : ""}
                         </p>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
-                        onClick={() => setDraftSubtasks((prev) => prev.filter((x) => x.id !== sub.id))}
+                        onClick={() =>
+                          setDraftSubtasks((prev) => prev.filter((x) => x.id !== sub.id))
+                        }
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -525,7 +612,9 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
         <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2">
           {step === 1 ? (
             <>
-              <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
               <div className="flex flex-wrap items-center gap-2">
                 {isNewParentTask && (
                   <Button
@@ -545,7 +634,10 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                     Next: Add Sub-tasks <ArrowRight className="ml-1.5 size-4" />
                   </Button>
                 ) : (
-                  <Button onClick={() => saveAll(false)} disabled={create.isPending || update.isPending}>
+                  <Button
+                    onClick={() => saveAll(false)}
+                    disabled={create.isPending || update.isPending}
+                  >
                     {task ? "Save changes" : "Create"}
                   </Button>
                 )}
@@ -557,11 +649,16 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                 ← Back
               </Button>
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" onClick={() => saveAll(false)} disabled={create.isPending}>
+                <Button
+                  variant="outline"
+                  onClick={() => saveAll(false)}
+                  disabled={create.isPending}
+                >
                   Skip Sub-tasks & Finish
                 </Button>
                 <Button onClick={() => saveAll(true)} disabled={create.isPending}>
-                  Save Task {draftSubtasks.length > 0 ? `& ${draftSubtasks.length} Sub-task(s)` : ""}
+                  Save Task{" "}
+                  {draftSubtasks.length > 0 ? `& ${draftSubtasks.length} Sub-task(s)` : ""}
                 </Button>
               </div>
             </>
@@ -595,13 +692,18 @@ function AttachmentPanel({
       >
         <Upload className="mx-auto mb-1 size-4" />
         Drag files here, or{" "}
-        <button type="button" className="font-semibold text-primary" onClick={() => fileRef.current?.click()}>
+        <button
+          type="button"
+          className="font-semibold text-primary"
+          onClick={() => fileRef.current?.click()}
+        >
           browse
         </button>
         <input
           ref={fileRef}
           type="file"
           multiple
+          accept={ATTACHMENT_ACCEPT}
           className="hidden"
           onChange={(e) => {
             Array.from(e.target.files ?? []).forEach((f) => upload.mutate(f));
@@ -611,13 +713,16 @@ function AttachmentPanel({
       </div>
       <ul className="grid gap-1">
         {files.map((f) => (
-          <li key={f.id} className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+          <li
+            key={f.id}
+            className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm"
+          >
             <Paperclip className="size-4 shrink-0 text-muted-foreground" />
             <button
               className="min-w-0 flex-1 truncate text-left hover:underline"
               onClick={async () => {
                 const url = await attachmentUrl(f.file_path);
-                if (url) window.open(url, "_blank");
+                if (url) window.open(url, "_blank", "noopener,noreferrer");
               }}
             >
               {f.file_name}
@@ -643,7 +748,8 @@ export function TimelineBar({ task, children }: { task: Task; children: Task[] }
 
   const is24h =
     typeof window !== "undefined" &&
-    (localStorage.getItem("nextonlist.time_format") === "24h" || localStorage.getItem("tasknest.time_format") === "24h");
+    (localStorage.getItem("nextonlist.time_format") === "24h" ||
+      localStorage.getItem("tasknest.time_format") === "24h");
 
   const formatTimeStr = (iso: string | null) =>
     iso
@@ -676,7 +782,9 @@ export function TimelineBar({ task, children }: { task: Task; children: Task[] }
 
       <div className="rounded-xl bg-muted/30 p-3 space-y-1.5 border">
         <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-medium">
-          <span className="text-primary font-bold">ℹ️ Schedule Guide:</span> The track below represents the full parent timeframe. Each colored bar shows when that specific sub-task is scheduled.
+          <span className="text-primary font-bold">ℹ️ Schedule Guide:</span> The track below
+          represents the full parent timeframe. Each colored bar shows when that specific sub-task
+          is scheduled.
         </p>
       </div>
 
@@ -711,13 +819,20 @@ export function TimelineBar({ task, children }: { task: Task; children: Task[] }
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <PriorityDot priority={c.priority} />
-                    <span className={cn("font-semibold truncate", isDone && "line-through text-muted-foreground")}>
+                    <span
+                      className={cn(
+                        "font-semibold truncate",
+                        isDone && "line-through text-muted-foreground",
+                      )}
+                    >
                       {c.title}
                     </span>
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                        isDone ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-primary/15 text-primary",
+                        isDone
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          : "bg-primary/15 text-primary",
                       )}
                     >
                       {c.status.replace("_", " ")}
@@ -744,7 +859,11 @@ export function TimelineBar({ task, children }: { task: Task; children: Task[] }
                           />
                         </div>
                       </TooltipTrigger>
-                      <TooltipContent side="top" align="center" className="max-w-xs text-center font-medium shadow-md">
+                      <TooltipContent
+                        side="top"
+                        align="center"
+                        className="max-w-xs text-center font-medium shadow-md"
+                      >
                         <p className="font-bold">{c.title}</p>
                         <p className="text-[11px] opacity-90 mt-0.5">
                           {formatTimeStr(c.start_datetime)} → {formatTimeStr(c.end_datetime)}

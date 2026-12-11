@@ -37,9 +37,15 @@ export const Route = createFileRoute("/_authenticated/tasks/")({
   head: () => ({
     meta: [
       { title: "Tasks — NextOnList" },
-      { name: "description", content: "Filter, sort and nest your tasks and sub-tasks in one focused list." },
+      {
+        name: "description",
+        content: "Filter, sort and nest your tasks and sub-tasks in one focused list.",
+      },
       { property: "og:title", content: "Tasks — NextOnList" },
-      { property: "og:description", content: "Filter, sort and nest your tasks and sub-tasks in one focused list." },
+      {
+        property: "og:description",
+        content: "Filter, sort and nest your tasks and sub-tasks in one focused list.",
+      },
     ],
   }),
   component: TasksPage,
@@ -165,7 +171,9 @@ function TasksPage() {
           </PopoverTrigger>
           <PopoverContent align="start" className="w-72 space-y-4">
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Status
+              </p>
               <div className="flex gap-1 rounded-full bg-muted p-1">
                 {(["all", "open", "done"] as const).map((s) => (
                   <button
@@ -183,7 +191,9 @@ function TasksPage() {
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Priority</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Priority
+              </p>
               <div className="space-y-1.5">
                 {PRIORITIES.map((p) => (
                   <label key={p.value} className="flex items-center gap-2 text-sm">
@@ -206,7 +216,9 @@ function TasksPage() {
 
             {labels.length > 0 && (
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Labels</p>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Labels
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {labels.map((l) => {
                     const on = filters.labelIds.includes(l.id);
@@ -216,10 +228,15 @@ function TasksPage() {
                         onClick={() =>
                           setFilters((f) => ({
                             ...f,
-                            labelIds: on ? f.labelIds.filter((x) => x !== l.id) : [...f.labelIds, l.id],
+                            labelIds: on
+                              ? f.labelIds.filter((x) => x !== l.id)
+                              : [...f.labelIds, l.id],
                           }))
                         }
-                        className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", !on && "opacity-60")}
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-xs font-semibold",
+                          !on && "opacity-60",
+                        )}
                         style={{ backgroundColor: `${l.color}1f`, color: l.color }}
                       >
                         {l.name}
@@ -230,7 +247,11 @@ function TasksPage() {
               </div>
             )}
 
-            <Button variant="ghost" className="w-full" onClick={() => setFilters({ ...emptyFilters })}>
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => setFilters({ ...emptyFilters })}
+            >
               Clear filters
             </Button>
           </PopoverContent>

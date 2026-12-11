@@ -74,6 +74,8 @@ export interface Attachment {
   file_name: string;
   file_type: string | null;
   file_size: number | null;
+  /** SHA-256 hex of the blob (integrity for cross-device transfer); absent on legacy rows. */
+  sha256?: string;
   created_at: string;
 }
 

@@ -34,7 +34,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/integrations/supabase/client";
+import { lock } from "@/lib/identity/identity";
+import { unloadDoc } from "@/lib/sync/store";
 import {
   useBuckets,
   useMarkNotificationsRead,
@@ -43,6 +44,7 @@ import {
   useSession,
 } from "@/lib/api";
 import { NextOnListLogo } from "@/components/bits";
+import { MiniFooter } from "@/components/site-footer";
 import { QuickAdd } from "@/components/quick-add";
 
 const NAV = [
@@ -71,7 +73,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("nextonlist.sidebar_collapsed") === "true" || localStorage.getItem("tasknest.sidebar_collapsed") === "true";
+      return (
+        localStorage.getItem("nextonlist.sidebar_collapsed") === "true" ||
+        localStorage.getItem("tasknest.sidebar_collapsed") === "true"
+      );
     }
     return false;
   });
@@ -117,12 +122,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         collapsed ? "w-16 p-2 items-center" : "w-64 p-4",
       )}
     >
-      <div className={cn("flex items-center justify-between w-full px-1", collapsed && "flex-col gap-2.5 items-center justify-center px-0")}>
+      <div
+        className={cn(
+          "flex items-center justify-between w-full px-1",
+          collapsed && "flex-col gap-2.5 items-center justify-center px-0",
+        )}
+      >
         <Link to="/dashboard" className="flex items-center gap-2.5 group">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl gradient-primary text-primary-foreground shadow-sm group-hover:scale-105 transition-transform">
             <NextOnListLogo className="size-5" />
           </span>
-          {!collapsed && <span className="font-display text-lg font-extrabold tracking-tight truncate">NextOnList</span>}
+          {!collapsed && (
+            <span className="font-display text-lg font-extrabold tracking-tight truncate">
+              NextOnList
+            </span>
+          )}
         </Link>
 
         <button
@@ -135,7 +149,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <Button
-        className={cn("w-full justify-start gap-2 cursor-pointer transition-all", collapsed && "w-9 px-0 justify-center size-9 rounded-xl")}
+        className={cn(
+          "w-full justify-start gap-2 cursor-pointer transition-all",
+          collapsed && "w-9 px-0 justify-center size-9 rounded-xl",
+        )}
         onClick={() => setQuickOpen(true)}
         title={collapsed ? "New task" : undefined}
       >
@@ -272,13 +289,24 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </Button>
 
-            <Button variant="ghost" size="icon" onClick={() => setQuickOpen(true)} aria-label="Quick add" className="cursor-pointer">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setQuickOpen(true)}
+              aria-label="Quick add"
+              className="cursor-pointer"
+            >
               <Plus className="size-5" />
             </Button>
 
             <Popover onOpenChange={(o) => o && unread > 0 && markRead.mutate()}>
               <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative cursor-pointer" aria-label="Notifications">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative cursor-pointer"
+                  aria-label="Notifications"
+                >
                   <Bell className="size-5" />
                   {unread > 0 && (
                     <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
@@ -291,7 +319,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <p className="border-b px-4 py-3 text-sm font-bold">Notifications</p>
                 <ul className="max-h-80 overflow-y-auto">
                   {notifications.length === 0 && (
-                    <li className="px-4 py-6 text-center text-sm text-muted-foreground">You're all caught up.</li>
+                    <li className="px-4 py-6 text-center text-sm text-muted-foreground">
+                      You're all caught up.
+                    </li>
                   )}
                   {notifications.map((n) => (
                     <li key={n.id} className="border-b px-4 py-3 last:border-b-0">
@@ -328,8 +358,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer"
-                  onClick={async () => {
-                    await supabase.auth.signOut();
+                  onClick={() => {
+                    lock();
+                    unloadDoc();
                     navigate({ to: "/auth", replace: true });
                   }}
                 >
@@ -341,6 +372,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+        <MiniFooter />
       </div>
 
       <QuickAdd open={quickOpen} onOpenChange={setQuickOpen} />

@@ -10,7 +10,7 @@ A modern, high-performance task management and productivity workspace designed f
 [![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![Local-first](https://img.shields.io/badge/Local--first-IndexedDB-6366f1?style=for-the-badge)](docs/ARCHITECTURE.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 </div>
@@ -34,7 +34,7 @@ A modern, high-performance task management and productivity workspace designed f
 | 📅 **Multi-View Calendar** | Visualize tasks, start dates, and deadlines across month, week, and day time windows. |
 | 📊 **Productivity Insights** | Real-time dashboard showing completion rates, priority mix (Urgent, High, Medium, Low), and weekly workload. |
 | 🎨 **Personalization & Settings** | Persistent Dark/Light theme, 12-hour vs. 24-hour time format toggle, global timezone selection, and dynamic SVG avatar presets. |
-| 🔒 **Secure Authentication** | Built-in email/password authentication, account verification, and password recovery via Supabase Auth. |
+| 🔒 **Cryptographic Identity** | Local secp256k1 identity unlocked by password, restored by a 24-word recovery phrase. No account server; the email is only a local label. |
 
 ---
 
@@ -46,7 +46,8 @@ A modern, high-performance task management and productivity workspace designed f
 * **Server State Management**: [TanStack Query](https://tanstack.com/query)
 * **Styling & UI**: [Tailwind CSS v4](https://tailwindcss.com/), [Radix UI Primitives](https://www.radix-ui.com/), [Lucide React Icons](https://lucide.dev/)
 * **Charts & Analytics**: [Recharts](https://recharts.org/)
-* **Backend & Realtime Database**: [Supabase](https://supabase.com/) (PostgreSQL, Realtime, Row Level Security)
+* **Local-first Storage & Sync**: IndexedDB + [Automerge](https://automerge.org/) CRDT document, encrypted sync via public Nostr relays (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)). No application-owned backend.
+* **Identity**: secp256k1/Schnorr keypair derived from a BIP39 recovery phrase (see [`docs/SECURITY.md`](docs/SECURITY.md))
 
 ---
 
@@ -56,12 +57,13 @@ A modern, high-performance task management and productivity workspace designed f
 nextonlist/
 ├── src/
 │   ├── components/       # Reusable UI components & dialogs (AppShell, Kanban, Habits, etc.)
-│   ├── integrations/     # Supabase client & auto-generated database types
-│   ├── lib/              # Utility functions, API mutations/queries, and domain types
+│   ├── lib/              # Local data layer (api.ts), identity/, sync/ (Automerge+Nostr), utilities
+│   ├── lib/identity/     # Cryptographic identity: phrase, vault, unlock/restore
+│   ├── lib/sync/         # Automerge doc engine, Nostr transport, pairing, store
 │   ├── routes/           # TanStack file-based routes (Dashboard, Board, Calendar, Tasks, Habits, Auth)
 │   └── main.tsx          # Application entry point
 ├── public/               # Static assets & NextOnList favicon
-├── supabase/             # Supabase migrations & schema definitions
+├── supabase/             # Legacy Supabase schema (retained for data reference; app no longer uses it)
 ├── package.json
 └── vite.config.ts
 ```
@@ -92,12 +94,9 @@ bun install
 
 ### 3. Configure environment variables
 
-Create a `.env` file in the root directory:
-
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-anon-or-publishable-key
-```
+None required — NextOnList is local-first with no backend and no secrets to configure
+(see `.env.example`). Create an account in the app; you'll get a 24-word recovery phrase
+to save for restoring on other devices.
 
 ### 4. Run the development server
 
@@ -126,6 +125,38 @@ npm run preview
 ```
 
 ---
+
+## ✅ Development Checks
+
+```bash
+npm run lint        # ESLint + Prettier (0 errors expected)
+npm run typecheck   # tsc --noEmit
+npm test            # Vitest unit tests (src/lib/*.test.ts)
+npm audit           # dependency vulnerabilities (CI gates on high+)
+```
+
+## 🔐 Security & Quality Audits (2026-12-11)
+
+A security review, NIST CSF 2.0 maturity assessment, and quality-playbook run were
+applied to this repo. Reports: [`docs/security-review-2026-12-11.md`](docs/security-review-2026-12-11.md),
+[`docs/nist-csf-maturity-assessment-2026-12-11.md`](docs/nist-csf-maturity-assessment-2026-12-11.md),
+and [`quality/`](quality/).
+
+The app has since been migrated to a local-first architecture (see
+[`docs/MIGRATION.md`](docs/MIGRATION.md)): Supabase Auth/DB/client and all environment
+variables were removed, so the earlier Supabase-side follow-ups (migration push, dashboard
+password policy, probe-account purge in Supabase) no longer apply to the running app. The
+one remaining item is deciding on purging the old tracked `.env` from git history.
+
+---
+
+## ⚖️ Legal & Compliance
+
+- [Privacy Policy](https://nextonlist.com/privacy) · [Terms of Service](https://nextonlist.com/terms) ·
+  [Security](https://nextonlist.com/security) · [Accessibility](https://nextonlist.com/accessibility) ·
+  [Licenses](https://nextonlist.com/licenses) (pages also linked in the site footer)
+- Compliance register & processing inventory: [`docs/legal/COMPLIANCE.md`](docs/legal/COMPLIANCE.md)
+- Security reporting: see [`SECURITY.md`](SECURITY.md)
 
 ## 📜 License
 

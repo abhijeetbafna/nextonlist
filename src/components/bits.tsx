@@ -3,7 +3,12 @@ import { PRIORITIES, type Label as TaskLabel, type Priority } from "@/lib/types"
 
 export function PriorityDot({ priority, className }: { priority: Priority; className?: string }) {
   const p = PRIORITIES.find((x) => x.value === priority)!;
-  return <span title={p.label} className={cn("inline-block size-2.5 shrink-0 rounded-full", p.dot, className)} />;
+  return (
+    <span
+      title={p.label}
+      className={cn("inline-block size-2.5 shrink-0 rounded-full", p.dot, className)}
+    />
+  );
 }
 
 export function PriorityPill({ priority }: { priority: Priority }) {

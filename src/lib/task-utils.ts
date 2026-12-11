@@ -27,18 +27,26 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 const t = (v: string | null) => (v ? new Date(v).getTime() : Number.POSITIVE_INFINITY);
 
+/** Date comparison where undated tasks always sort last, in both directions. */
+function cmpDate(a: string | null, b: string | null, dir: 1 | -1): number {
+  if (!a && !b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return dir * (new Date(a).getTime() - new Date(b).getTime());
+}
+
 export function sortTasks(tasks: Task[], key: SortKey): Task[] {
   const out = [...tasks];
   out.sort((a, b) => {
     switch (key) {
       case "due_asc":
-        return t(a.end_datetime) - t(b.end_datetime);
+        return cmpDate(a.end_datetime, b.end_datetime, 1);
       case "due_desc":
-        return t(b.end_datetime) - t(a.end_datetime);
+        return cmpDate(a.end_datetime, b.end_datetime, -1);
       case "start_asc":
-        return t(a.start_datetime) - t(b.start_datetime);
+        return cmpDate(a.start_datetime, b.start_datetime, 1);
       case "start_desc":
-        return t(b.start_datetime) - t(a.start_datetime);
+        return cmpDate(a.start_datetime, b.start_datetime, -1);
       case "alpha_asc":
         return a.title.localeCompare(b.title);
       case "alpha_desc":
@@ -70,7 +78,8 @@ export function filterTasks(tasks: Task[], f: Filters): Task[] {
     if (f.status === "open" && task.status === "done") return false;
     if (f.status === "done" && task.status !== "done") return false;
     if (f.priorities.length && !f.priorities.includes(task.priority)) return false;
-    if (f.labelIds.length && !(task.labels ?? []).some((l) => f.labelIds.includes(l.id))) return false;
+    if (f.labelIds.length && !(task.labels ?? []).some((l) => f.labelIds.includes(l.id)))
+      return false;
     if (f.search) {
       const q = f.search.toLowerCase();
       if (!`${task.title} ${task.description ?? ""}`.toLowerCase().includes(q)) return false;
@@ -80,7 +89,10 @@ export function filterTasks(tasks: Task[], f: Filters): Task[] {
 }
 
 export function buildTree(tasks: Task[]) {
-  const roots = tasks.filter((x) => !x.parent_task_id);
+  // Tasks whose parent is not in this set (filtered out, trashed, or missing)
+  // are promoted to roots so they stay visible instead of silently vanishing.
+  const ids = new Set(tasks.map((x) => x.id));
+  const roots = tasks.filter((x) => !x.parent_task_id || !ids.has(x.parent_task_id));
   const byParent = new Map<string, Task[]>();
   for (const task of tasks) {
     if (!task.parent_task_id) continue;
@@ -104,7 +116,8 @@ export function withinHours(iso: string | null, hours: number) {
 export function formatRange(start: string | null, end: string | null) {
   const is24h =
     typeof window !== "undefined" &&
-    (localStorage.getItem("nextonlist.time_format") === "24h" || localStorage.getItem("tasknest.time_format") === "24h");
+    (localStorage.getItem("nextonlist.time_format") === "24h" ||
+      localStorage.getItem("tasknest.time_format") === "24h");
   const fmt = (d: string) =>
     new Date(d).toLocaleString(undefined, {
       day: "numeric",

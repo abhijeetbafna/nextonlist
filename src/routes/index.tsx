@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, LayoutDashboard, ListTree, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { currentUser } from "@/lib/identity/identity";
 import { NextOnListLogo } from "@/components/bits";
 
 export const Route = createFileRoute("/")({
@@ -26,29 +26,33 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  { icon: ListTree, title: "Nested sub-tasks", body: "Break a goal into steps that stay inside the parent's timeline." },
-  { icon: CalendarDays, title: "Calendar & board", body: "Month, week and day views plus a drag-and-drop status board." },
-  { icon: Repeat, title: "Habits & streaks", body: "Daily check-ins with a 30-day grid and streak counter." },
-  { icon: LayoutDashboard, title: "Insights", body: "Completion rate, priority mix and workload by week, month or year." },
+  {
+    icon: ListTree,
+    title: "Nested sub-tasks",
+    body: "Break a goal into steps that stay inside the parent's timeline.",
+  },
+  {
+    icon: CalendarDays,
+    title: "Calendar & board",
+    body: "Month, week and day views plus a drag-and-drop status board.",
+  },
+  {
+    icon: Repeat,
+    title: "Habits & streaks",
+    body: "Daily check-ins with a 30-day grid and streak counter.",
+  },
+  {
+    icon: LayoutDashboard,
+    title: "Insights",
+    body: "Completion rate, priority mix and workload by week, month or year.",
+  },
 ];
 
 function Landing() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) {
-        navigate({ to: "/dashboard", replace: true });
-      }
-    });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
+    if (currentUser()) navigate({ to: "/dashboard", replace: true });
   }, [navigate]);
 
   return (
@@ -71,8 +75,8 @@ function Landing() {
             Plan the big thing. Track every small step.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-muted-foreground">
-            Hierarchical tasks with real start and end windows, buckets, labels, habits — and a dashboard
-            that finally tells you where the week went.
+            Hierarchical tasks with real start and end windows, buckets, labels, habits — and a
+            dashboard that finally tells you where the week went.
           </p>
           <div className="mt-8 flex justify-center gap-3">
             <Button asChild size="lg" className="cursor-pointer">

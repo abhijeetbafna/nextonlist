@@ -3,9 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/labels")({
   head: () => ({
-    meta: [
-      { title: "Labels & buckets — NextOnList" },
-    ],
+    meta: [{ title: "Labels & buckets — NextOnList" }],
   }),
   component: LabelsPage,
 });

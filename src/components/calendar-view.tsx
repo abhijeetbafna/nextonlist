@@ -122,14 +122,18 @@ export function CalendarView({ tasks }: { tasks: Task[] }) {
                       className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-[11px] font-medium hover:bg-accent"
                     >
                       <PriorityDot priority={t.priority} className="size-1.5" />
-                      <span className={cn("truncate", t.status === "done" && "line-through opacity-60")}>
+                      <span
+                        className={cn("truncate", t.status === "done" && "line-through opacity-60")}
+                      >
                         {t.title}
                       </span>
                     </Link>
                   </li>
                 ))}
                 {mode === "month" && dayTasks.length > 3 && (
-                  <li className="px-1.5 text-[11px] text-muted-foreground">+{dayTasks.length - 3} more</li>
+                  <li className="px-1.5 text-[11px] text-muted-foreground">
+                    +{dayTasks.length - 3} more
+                  </li>
                 )}
               </ul>
             </div>

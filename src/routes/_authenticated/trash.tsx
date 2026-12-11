@@ -8,9 +8,15 @@ export const Route = createFileRoute("/_authenticated/trash")({
   head: () => ({
     meta: [
       { title: "Trash — NextOnList" },
-      { name: "description", content: "Restore recently deleted tasks or remove them permanently." },
+      {
+        name: "description",
+        content: "Restore recently deleted tasks or remove them permanently.",
+      },
       { property: "og:title", content: "Trash — NextOnList" },
-      { property: "og:description", content: "Restore recently deleted tasks or remove them permanently." },
+      {
+        property: "og:description",
+        content: "Restore recently deleted tasks or remove them permanently.",
+      },
     ],
   }),
   component: TrashPage,
@@ -24,7 +30,9 @@ function TrashPage() {
     <div className="space-y-5">
       <header>
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Trash</h1>
-        <p className="text-sm text-muted-foreground">Deleted tasks stay here until you clear them.</p>
+        <p className="text-sm text-muted-foreground">
+          Deleted tasks stay here until you clear them.
+        </p>
       </header>
 
       <ul className="space-y-2">
@@ -33,7 +41,12 @@ function TrashPage() {
             <span className="min-w-0 flex-1 truncate font-medium text-muted-foreground line-through">
               {t.title}
             </span>
-            <Button variant="ghost" size="sm" className="gap-1" onClick={() => restore.mutate(t.id)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1"
+              onClick={() => restore.mutate(t.id)}
+            >
               <RotateCcw className="size-4" /> Restore
             </Button>
             <Button

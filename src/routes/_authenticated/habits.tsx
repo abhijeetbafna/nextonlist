@@ -11,9 +11,15 @@ export const Route = createFileRoute("/_authenticated/habits")({
   head: () => ({
     meta: [
       { title: "Habits — NextOnList" },
-      { name: "description", content: "Track daily habits with streaks and a 30-day check-in grid." },
+      {
+        name: "description",
+        content: "Track daily habits with streaks and a 30-day check-in grid.",
+      },
       { property: "og:title", content: "Habits — NextOnList" },
-      { property: "og:description", content: "Track daily habits with streaks and a 30-day check-in grid." },
+      {
+        property: "og:description",
+        content: "Track daily habits with streaks and a 30-day check-in grid.",
+      },
     ],
   }),
   component: HabitsPage,
@@ -67,7 +73,11 @@ function HabitsPage() {
           setName("");
         }}
       >
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New habit — e.g. Read 20 pages" />
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="New habit — e.g. Read 20 pages"
+        />
         <Button type="submit" className="gap-2 shrink-0">
           <Plus className="size-4" /> Add
         </Button>
@@ -78,7 +88,10 @@ function HabitsPage() {
           <div key={h.id} className="surface-card p-4">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: h.color }} />
+                <span
+                  className="size-3 shrink-0 rounded-full"
+                  style={{ backgroundColor: h.color }}
+                />
                 <span className="truncate font-semibold">{h.name}</span>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-p-high/10 px-2 py-0.5 text-xs font-bold text-p-high">
                   <Flame className="size-3" /> {streak(h.id)}

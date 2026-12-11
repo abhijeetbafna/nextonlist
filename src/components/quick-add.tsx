@@ -16,7 +16,13 @@ import { useBuckets, useTaskMutations } from "@/lib/api";
 import { parseQuickAdd } from "@/lib/task-utils";
 import { TaskDialog } from "@/components/task-dialog";
 
-export function QuickAdd({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function QuickAdd({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const [value, setValue] = useState("");
   const [detailOpen, setDetailOpen] = useState(false);
   const { data: buckets = [] } = useBuckets();
@@ -59,7 +65,8 @@ export function QuickAdd({ open, onOpenChange }: { open: boolean; onOpenChange: 
               <Sparkles className="size-4 text-primary" /> Quick add
             </DialogTitle>
             <DialogDescription>
-              Try “Send report tomorrow 5pm !high” — dates, priority and repeats are picked up automatically.
+              Try “Send report tomorrow 5pm !high” — dates, priority and repeats are picked up
+              automatically.
             </DialogDescription>
           </DialogHeader>
 
@@ -73,7 +80,9 @@ export function QuickAdd({ open, onOpenChange }: { open: boolean; onOpenChange: 
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <PriorityPill priority={parsed.priority} />
-            {parsed.end_datetime && <span>Due {new Date(parsed.end_datetime).toLocaleString()}</span>}
+            {parsed.end_datetime && (
+              <span>Due {new Date(parsed.end_datetime).toLocaleString()}</span>
+            )}
             {parsed.labelNames.map((l) => (
               <span key={l}>#{l}</span>
             ))}

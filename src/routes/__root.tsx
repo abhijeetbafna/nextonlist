@@ -4,9 +4,12 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { SiteFooter } from "@/components/site-footer";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -34,7 +37,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
 
@@ -77,17 +80,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "NextOnList — Plan what's next, real timelines" },
       {
         name: "description",
-        content: "NextOnList keeps big goals and their sub-tasks on one timeline, with buckets, a board, habits and a dashboard that shows where your week went.",
+        content:
+          "NextOnList keeps big goals and their sub-tasks on one timeline, with buckets, a board, habits and a dashboard that shows where your week went.",
       },
       { property: "og:title", content: "NextOnList — Plan what's next, real timelines" },
       {
         property: "og:description",
-        content: "NextOnList keeps big goals and their sub-tasks on one timeline, with buckets, a board, habits and a dashboard that shows where your week went.",
+        content:
+          "NextOnList keeps big goals and their sub-tasks on one timeline, with buckets, a board, habits and a dashboard that shows where your week went.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "NextOnList — Plan what's next, real timelines" },
-      { name: "twitter:description", content: "NextOnList keeps big goals and their sub-tasks on one timeline, with buckets, a board, habits and a dashboard that shows where your week went." },
+      {
+        name: "twitter:description",
+        content:
+          "NextOnList keeps big goals and their sub-tasks on one timeline, with buckets, a board, habits and a dashboard that shows where your week went.",
+      },
     ],
     links: [
       {
@@ -117,13 +126,31 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const APP_PATH_PREFIXES = [
+  "/dashboard",
+  "/tasks",
+  "/board",
+  "/calendar",
+  "/habits",
+  "/trash",
+  "/settings",
+  "/labels",
+];
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAppRoute = APP_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <div className="flex min-h-screen flex-col">
+        <div className="flex-1">
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </div>
+        {!isAppRoute && <SiteFooter />}
+      </div>
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );
