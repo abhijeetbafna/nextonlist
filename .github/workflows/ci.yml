@@ -29,6 +29,6 @@ jobs:
       # Scans the push/PR range for committed credentials (keys, tokens,
       # private keys). See docs/SECRET_HISTORY_AUDIT.md for the historical
       # publishable-key finding and the .gitleaksignore fingerprint process.
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
