@@ -29,18 +29,18 @@ const PROJECT_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-muted/30" aria-label="Site footer">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="bg-[#000524] text-white" aria-label="Site footer">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
             <NextOnListLogo className="size-6" />
             <span className="font-display text-lg font-extrabold">NextOnList</span>
           </div>
-          <p className="max-w-xs text-sm text-muted-foreground">
+          <p className="max-w-xs text-sm text-white/65">
             Plan what's next. Track every small step — locally on your devices, encrypted as it
             syncs, with no account server.
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-white/65">
             No tracking cookies. No ads. Your tasks stay on your devices unless you choose to sync
             them.
           </p>
@@ -51,10 +51,7 @@ export function SiteFooter() {
           <ul className="space-y-2 text-sm">
             {PRODUCT_LINKS.map((l) => (
               <li key={l.label}>
-                <Link
-                  to={l.to}
-                  className="text-muted-foreground hover:text-foreground hover:underline"
-                >
+                <Link to={l.to} className="text-white/65 hover:text-white hover:underline">
                   {l.label}
                 </Link>
               </li>
@@ -67,10 +64,7 @@ export function SiteFooter() {
           <ul className="space-y-2 text-sm">
             {LEGAL_LINKS.map((l) => (
               <li key={l.label}>
-                <Link
-                  to={l.to}
-                  className="text-muted-foreground hover:text-foreground hover:underline"
-                >
+                <Link to={l.to} className="text-white/65 hover:text-white hover:underline">
                   {l.label}
                 </Link>
               </li>
@@ -87,7 +81,7 @@ export function SiteFooter() {
                   href={l.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-muted-foreground hover:text-foreground hover:underline"
+                  className="text-white/65 hover:text-white hover:underline"
                 >
                   {l.label}
                 </a>
@@ -96,8 +90,8 @@ export function SiteFooter() {
           </ul>
         </nav>
       </div>
-      <div className="border-t">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground">
+      <div className="border-t border-white/15">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-4 text-xs text-white/60">
           <p>
             © {new Date().getFullYear()} NextOnList contributors. Released under the MIT License.
           </p>

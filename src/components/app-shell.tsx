@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <Link to="/dashboard" className="flex items-center gap-2.5 group">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl gradient-primary text-primary-foreground shadow-sm group-hover:scale-105 transition-transform">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm group-hover:scale-105 transition-transform">
             <NextOnListLogo className="size-5" />
           </span>
           {!collapsed && (
