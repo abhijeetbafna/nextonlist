@@ -1,6 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, LayoutDashboard, ListTree, Repeat } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronDown,
+  LayoutDashboard,
+  ListTree,
+  Menu,
+  Repeat,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/identity/identity";
 import { NextOnListLogo } from "@/components/bits";
@@ -50,52 +59,158 @@ const FEATURES = [
 
 function Landing() {
   const navigate = useNavigate();
+  const [navHidden, setNavHidden] = useState(false);
+  const [navScrolled, setNavScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     if (currentUser()) navigate({ to: "/dashboard", replace: true });
   }, [navigate]);
 
+  // Premium nav behavior (Premium Frontend UI §2.3/§5): glass header that
+  // hides on scroll down and reveals on scroll up — transform/opacity only,
+  // and disabled completely under prefers-reduced-motion.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setNavScrolled(y > 8);
+      setNavHidden(y > lastY && y > 160);
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const linkCls =
+    "relative px-2.5 py-2 text-[#000000] transition-colors hover:text-[#2941e0] after:absolute after:inset-x-2.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-[#2941e0] after:transition-transform after:duration-300 hover:after:scale-x-100";
+
   return (
     <div className="min-h-screen bg-white text-[#000000]">
       {/* Fellow top-nav: pure white, ink text — anchored regardless of hero */}
-      <header className="sticky top-0 z-40 grid h-14 grid-cols-[auto_1fr_auto] items-center bg-white px-6 text-[#000000] shadow-[0_1px_0_0_#d4d4d8]">
+      <header
+        className={`sticky top-0 z-40 grid min-h-14 grid-cols-[auto_1fr_auto] items-center px-6 text-[#000000] backdrop-blur-xl backdrop-saturate-150 transition-[transform,background-color,box-shadow] duration-300 ${
+          navHidden ? "-translate-y-full" : "translate-y-0"
+        } ${
+          navScrolled
+            ? "bg-white/80 shadow-[0_1px_0_0_rgba(0,0,0,0.08),0_12px_32px_-16px_rgba(0,5,36,0.25)]"
+            : "bg-white/55 shadow-[0_1px_0_0_rgba(0,0,0,0.06)]"
+        }`}
+      >
         <span className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-lg bg-[#2941e0] text-white shadow-sm">
             <NextOnListLogo className="size-4.5" />
           </span>
-          <span className="font-display text-[17px] font-semibold tracking-tight">NextOnList</span>
+          <span className="font-display text-[17px] font-semibold tracking-tight max-[419px]:hidden">
+            NextOnList
+          </span>
         </span>
         <nav className="hidden items-center justify-center text-sm md:flex" aria-label="Primary">
-          <a href="#features" className="px-2.5 py-2 text-[#000000] hover:text-[#2941e0]">
-            Features
-          </a>
-          <a href="#how-it-works" className="px-2.5 py-2 text-[#000000] hover:text-[#2941e0]">
+          <div className="group relative">
+            <a href="#features" className={`${linkCls} inline-flex items-center gap-1`}>
+              Features
+              <ChevronDown className="size-3.5 transition-transform duration-300 group-hover:rotate-180" />
+            </a>
+            {/* Mega-menu: rich hover preview of the feature grid */}
+            <div className="invisible absolute left-1/2 top-full z-50 w-[540px] -translate-x-1/2 translate-y-1 pt-3 opacity-0 transition-[opacity,transform,visibility] duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+              <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[#d4d4d8] bg-white p-2 shadow-lift">
+                {FEATURES.map((f) => (
+                  <a
+                    key={f.title}
+                    href="#features"
+                    className="rounded-xl p-3 transition-colors hover:bg-[#eff6ff]"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-[#000000]">
+                      <f.icon className="size-4 text-[#2941e0]" />
+                      {f.title}
+                    </span>
+                    <span className="mt-1 block text-[13px] leading-5 text-[#526066]">
+                      {f.body}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+          <a href="#how-it-works" className={linkCls}>
             How it works
           </a>
           <a
             href="https://github.com/abhijeetbafna/nextonlist"
             target="_blank"
             rel="noreferrer"
-            className="px-2.5 py-2 text-[#000000] hover:text-[#2941e0]"
+            className={`${linkCls} inline-flex items-center gap-1`}
           >
             Open source
+            <ArrowUpRight className="size-3.5" />
           </a>
         </nav>
         <div className="flex items-center gap-1.5">
           <Button
             asChild
             variant="ghost"
-            className="cursor-pointer px-3 text-[#000000] hover:bg-[#eff6ff] hover:text-[#2941e0]"
+            className="hidden cursor-pointer px-3 text-[#000000] transition-colors hover:bg-[#eff6ff] hover:text-[#2941e0] sm:inline-flex"
           >
             <Link to="/auth">Sign in</Link>
           </Button>
           <Button
             asChild
-            className="h-9 cursor-pointer bg-[#2941e0] px-4 text-white hover:bg-[#1e33b3]"
+            className="h-9 cursor-pointer bg-[#2941e0] px-4 text-white transition-transform duration-200 hover:scale-[1.03] hover:bg-[#1e33b3] active:scale-95"
           >
-            <Link to="/auth">Get started free</Link>
+            <Link to="/auth">
+              <span className="hidden sm:inline">Get started free</span>
+              <span className="sm:hidden">Get started</span>
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="cursor-pointer text-[#000000] hover:bg-[#eff6ff] md:hidden"
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
         </div>
+        {mobileOpen && (
+          <nav
+            className="col-span-3 flex flex-col gap-1 border-t border-black/5 py-3 text-sm md:hidden"
+            aria-label="Mobile"
+          >
+            <a
+              href="#features"
+              className="rounded-lg px-3 py-2.5 hover:bg-[#eff6ff]"
+              onClick={() => setMobileOpen(false)}
+            >
+              Features
+            </a>
+            <a
+              href="#how-it-works"
+              className="rounded-lg px-3 py-2.5 hover:bg-[#eff6ff]"
+              onClick={() => setMobileOpen(false)}
+            >
+              How it works
+            </a>
+            <a
+              href="https://github.com/abhijeetbafna/nextonlist"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 rounded-lg px-3 py-2.5 hover:bg-[#eff6ff]"
+            >
+              Open source <ArrowUpRight className="size-3.5" />
+            </a>
+            <Link
+              to="/auth"
+              className="rounded-lg px-3 py-2.5 font-medium hover:bg-[#eff6ff]"
+              onClick={() => setMobileOpen(false)}
+            >
+              Sign in
+            </Link>
+          </nav>
+        )}
       </header>
 
       {/* Fellow hero register: deep navy → violet-indigo, white display type */}
