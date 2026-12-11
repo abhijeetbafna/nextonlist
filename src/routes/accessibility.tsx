@@ -48,12 +48,13 @@ function AccessibilityPage() {
       <h2>Known limitations</h2>
       <ul>
         <li>
-          Charts (productivity insights) present data visually; the same totals are also shown as
-          numbers in adjacent text, but chart internals are not fully screen-reader navigable.
+          Charts (productivity insights) present data visually; each chart is accompanied by a text
+          summary of the same numbers, but chart internals (hover tooltips) are not fully
+          screen-reader navigable.
         </li>
         <li>
-          Drag-and-drop ordering on the board requires a pointer; keyboard users should use the list
-          views' explicit Start/Pause/Complete controls instead.
+          Board cards can be moved by drag-and-drop or by the explicit Start / Hold / Complete / To
+          Do buttons on each card; list views offer the same controls.
         </li>
         <li>
           QR pairing includes a paste-the-code alternative for people who cannot use a camera, and

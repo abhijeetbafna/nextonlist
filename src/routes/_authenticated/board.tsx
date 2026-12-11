@@ -34,7 +34,10 @@ function BoardPage() {
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-extrabold tracking-tight">Board</h1>
-          <p className="text-sm text-muted-foreground">Drag a card to change its status.</p>
+          <p className="text-sm text-muted-foreground">
+            Drag a card to change its status — or use the Start / Hold / Complete buttons on each
+            card.
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Switch id="subs" checked={showSubtasks} onCheckedChange={setShowSubtasks} />

@@ -72,6 +72,7 @@ export function QuickAdd({
 
           <Input
             autoFocus
+            aria-label="Task title, date and priority"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && submit()}

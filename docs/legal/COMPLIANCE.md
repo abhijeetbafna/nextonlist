@@ -42,6 +42,7 @@ operating commercially at scale.
 | Static host (Vercel or DIY static hosting) | Serves the app | IP + request logs | Processor under host's standard DPA/terms; self-hosting possible (static build) |
 | Public Nostr relays (user-configurable, defaults damus/nos.lol/nostr.band) | Encrypted sync storage | Ciphertext + pubkey/timing/IP | Not our processors — independent, user-selected; no DPA possible; payloads unreadable by design |
 | Google Public DNS/STUN | Pairing NAT discovery | IP address | Pairing-only; avoidable by not pairing |
+| DiceBear API (api.dicebear.com) | Generated avatar previews in Settings → Profile | IP, user-agent, avatar style/seed | Only fetched when the avatar picker renders; disclosed in Privacy §3; custom upload avoids it |
 | npm / GitHub | Source distribution | Account data on those platforms ( maintainers, not app users) | Users of the app need no GitHub/npm account |
 
 ## Self-service rights implementation
@@ -65,6 +66,28 @@ operating commercially at scale.
 - [ ] ROPA formal sign-off by a named controller (open-source project — maintainer ownership to be recorded when a legal entity exists)
 - [ ] Counsel review of Privacy/Terms before commercial launch
 - N/A: billing/tax/sanctions, marketing consent, AI disclosure, DMCA agent registration (no hosted UGC; see Terms §6)
+
+## Claim-vs-code verification (2026-12-11 engineering pass)
+
+Every public claim was re-checked against the shipped code (this is **not**
+counsel review — see open items below):
+
+| Claim | Verified against | Result |
+|---|---|---|
+| No analytics/ads/trackers loaded | grep for gtag/posthog/plausible/matomo/sentry/hotjar in `src/` | ✅ none |
+| One functional sidebar cookie only | `src/components/ui/sidebar.tsx:86` (`document.cookie`) | ✅ only writer |
+| Local-only = nothing published | `sync.ts getRelays/syncNow` | ⚠️ was false (empty list fell back to defaults) → **fixed**: saved empty list honored, status `local-only` |
+| STUN default Google, pairing-only | `src/lib/sync/webrtc.ts:25` | ✅ |
+| DiceBear avatar previews | `settings.tsx` avatar generators | ⚠️ was undisclosed → **fixed**: Privacy §3 bullet + vendor row above |
+| Deletion erases local vault/doc/blobs; relay copies remain until pruned; other devices unaffected | `settings.tsx` delete flow + `local-db deleteDatabaseAll` | ✅ (copy corrected to Preferences path + other-device sentence) |
+| Children: no age data collected, 13+/16+ eligibility | grep birth/age fields | ✅ none collected |
+| Security headers (HSTS/nosniff/CSP) | `vercel.json` | ✅ present; CSP allows `img-src https:` (DiceBear) — noted |
+| Revocation copy: stops future sync + rotates keys; copied data unaffected | `sync/keys.ts`, `key-rotation.test.ts` | ✅ implemented this round |
+
+Open (require humans, not code): counsel review for launch jurisdictions;
+named controller/ROPA sign-off; WCAG audit completion (axe run — see
+Accessibility page gaps); owner rotation/retirement of the historical
+Supabase publishable key (`docs/SECRET_HISTORY_AUDIT.md`).
 
 ## Known residual risks
 

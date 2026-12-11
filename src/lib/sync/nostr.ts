@@ -121,24 +121,60 @@ export async function publishSyncEvent(
   }
 }
 
+/**
+ * Collect events from relays, resolving on full EOSE *or* timeout with
+ * whatever arrived. Partial results matter: with slow/flaky relays an
+ * all-or-nothing fetch discards a good relay's events because another relay
+ * hung, which can block convergence indefinitely. `ok` is false only when
+ * nothing answered (no EOSE and no events).
+ */
+async function collectEvents(
+  relays: string[],
+  filter: Filter,
+): Promise<{ events: NostrEvent[]; ok: boolean }> {
+  if (relays.length === 0) return { events: [], ok: true };
+  const pool = new SimplePool();
+  try {
+    return await new Promise((resolve) => {
+      const byId = new Map<string, NostrEvent>();
+      let eosed = 0;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        try {
+          sub.close();
+        } catch {
+          // Already closed.
+        }
+        resolve({
+          events: [...byId.values()].filter((e) => verifyEvent(e) && e.kind === SYNC_KIND),
+          ok: eosed > 0 || byId.size > 0,
+        });
+      };
+      const sub = pool.subscribe(relays, filter, {
+        onevent: (ev) => {
+          if (ev.kind === SYNC_KIND && verifyEvent(ev)) byId.set(ev.id, ev);
+        },
+        oneose: () => {
+          eosed++;
+          if (eosed >= relays.length) finish();
+        },
+      });
+      setTimeout(finish, FETCH_TIMEOUT_MS);
+    });
+  } finally {
+    pool.close(relays);
+  }
+}
+
 /** Fetch every kind-30078 event by the given authors (snapshots, increments, certs, chunks…). */
 export async function fetchAllSyncEvents(input: {
   authors: string[];
   relays: string[];
 }): Promise<{ events: NostrEvent[]; ok: boolean }> {
   if (input.authors.length === 0) return { events: [], ok: true };
-  const pool = new SimplePool();
-  try {
-    const events = await settleWithTimeout(
-      pool.querySync(input.relays, { kinds: [SYNC_KIND], authors: input.authors }),
-      FETCH_TIMEOUT_MS,
-    );
-    return { events: events.filter((e) => verifyEvent(e) && e.kind === SYNC_KIND), ok: true };
-  } catch {
-    return { events: [], ok: false };
-  } finally {
-    pool.close(input.relays);
-  }
+  return collectEvents(input.relays, { kinds: [SYNC_KIND], authors: input.authors });
 }
 
 export async function fetchSyncEvents(input: {
@@ -159,17 +195,9 @@ export async function fetchSyncEventsByTag(
   tagValue: string,
   relays: string[],
 ): Promise<{ events: NostrEvent[]; ok: boolean }> {
-  const pool = new SimplePool();
-  try {
-    const filter: Filter = { kinds: [SYNC_KIND] };
-    (filter as unknown as Record<string, unknown>)[`#${tagKey}`] = [tagValue];
-    const events = await settleWithTimeout(pool.querySync(relays, filter), FETCH_TIMEOUT_MS);
-    return { events: events.filter((e) => verifyEvent(e) && e.kind === SYNC_KIND), ok: true };
-  } catch {
-    return { events: [], ok: false };
-  } finally {
-    pool.close(relays);
-  }
+  const filter: Filter = { kinds: [SYNC_KIND] };
+  (filter as unknown as Record<string, unknown>)[`#${tagKey}`] = [tagValue];
+  return collectEvents(relays, filter);
 }
 
 export async function publishSyncEvents(

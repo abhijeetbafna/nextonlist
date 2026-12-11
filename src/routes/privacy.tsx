@@ -94,6 +94,13 @@ function PrivacyPage() {
           server sees your IP address. No content is sent there.
         </li>
         <li>
+          <strong>Avatar image service (only in Settings → Profile).</strong> The optional
+          generated-avatar picker loads preview images from the DiceBear API (api.dicebear.com).
+          That service receives your IP address, browser user-agent, and the avatar style/seed you
+          preview. No account data is sent. Uploading your own image instead avoids this request
+          entirely.
+        </li>
+        <li>
           <strong>No analytics.</strong> We do not collect usage analytics, crash reports, or
           telemetry, and the app makes no third-party requests beyond the items above. (An earlier
           version fetched a timezone list from a third-party API; that was removed — timezones now
@@ -163,7 +170,7 @@ function PrivacyPage() {
         point the app at it; if that is not acceptable, keep synchronization off.
       </p>
 
-      <h2>8.Retention, export, correction, and deletion (your rights)</h2>
+      <h2>8. Retention, export, correction, and deletion (your rights)</h2>
       <ul>
         <li>
           <strong>Retention.</strong> Local data persists until you delete it or clear browser
@@ -180,10 +187,12 @@ function PrivacyPage() {
           at any time.
         </li>
         <li>
-          <strong>Deletion.</strong> Settings → Account Session → "Delete local account &amp; data"
+          <strong>Deletion.</strong> Settings → Preferences → "Delete local account &amp; data"
           irreversibly erases the vault, document, and attachments from this browser, and locks the
-          identity. (Encrypted copies already published to relays become permanently unreadable once
-          the keys are gone; relays may retain the ciphertext until they prune it.)
+          identity. Encrypted copies already published to relays become permanently unreadable once
+          the keys are gone; relays may retain the ciphertext until they prune it. Copies on your{" "}
+          <em>other devices</em> are unaffected — delete them there too (or revoke that device,
+          which also rotates the encryption keys so it cannot read future data).
         </li>
         <li>
           <strong>Other rights</strong> (opt-out/objection/restriction under GDPR-style laws;

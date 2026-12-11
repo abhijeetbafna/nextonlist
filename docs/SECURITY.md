@@ -92,6 +92,25 @@ so a revoked paired device cannot silently re-enroll itself (or fresh keys)
 to continue syncing, once others have seen the revocation. Legacy root-signed
 events remain accepted for backward compatibility.
 
+**Encryption-key rotation on revocation (implemented, `sync/keys.ts`).**
+Certificate revocation alone is not sufficient: the revoked device keeps the
+shared data key, so if future data stayed encrypted under it, the revoked
+device could still fetch ciphertext from relays and decrypt it. Every
+revocation therefore rotates the data-key epoch: epoch 0 is the legacy
+seed-derived key (`nextonlist/data-key/v1` payloads remain decryptable as
+history), epoch *n* ≥ 1 is `HKDF(seed, "nextonlist/data-key/epoch-n")` for
+root devices and is distributed to each remaining authorized device wrapped
+(NIP-44) to that device's pubkey (`key-wrap:<n>:<pubkey>` events, announced by
+root-signed `key-epoch:<n>`). Payloads carry their epoch (`v2.<epoch>.…`).
+After rotation a revoked paired device cannot decrypt newly encrypted data
+(verified by `key-rotation.test.ts`: epoch-0-only holder reads history but
+fails on epoch-1 payloads; wraps unwrap only for their target device).
+Devices that have not yet received the new key pause publishing rather than
+encrypt under the old key. Learned keys persist in an IDB store encrypted
+under a device-key-derived key. Residual: a revoked device that holds the
+root seed can derive every epoch — against root holders only account
+rotation (new phrase) helps.
+
 Residual honesty: a stolen *unlocked* device is still fully compromised for
 data it can read. A device holding the root seed (phrase-created/restored)
 can mint root-signed certs indistinguishable from a legitimate new device —

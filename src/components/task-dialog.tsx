@@ -438,6 +438,7 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                     value={newLabelName}
                     onChange={(e) => setNewLabelName(e.target.value)}
                     placeholder="Label name"
+                    aria-label="New label name"
                     className="h-8 text-xs w-40"
                   />
                   <div className="flex items-center gap-1">
@@ -521,6 +522,7 @@ export function TaskDialog({ open, onOpenChange, task, parent, defaultBucketId }
                   value={subTitle}
                   onChange={(e) => setSubTitle(e.target.value)}
                   placeholder="Sub-task title (e.g. Draft section 1)"
+                  aria-label="Sub-task title"
                 />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="grid gap-1">

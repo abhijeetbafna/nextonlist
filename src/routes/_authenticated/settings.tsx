@@ -38,7 +38,10 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
+  advanceEpoch,
   changePassword,
+  deriveEpochKey,
+  getCurrentEpoch,
   getDataKeyBytes,
   getDevicePubkeyHex,
   getDeviceSigningSecret,
@@ -62,7 +65,13 @@ import {
   parseDeviceRegistry,
   type DeviceCertInfo,
 } from "@/lib/sync/device";
-import { fetchAllSyncEvents, fetchSyncEventsByTag, publishSyncEvent } from "@/lib/sync/nostr";
+import {
+  fetchAllSyncEvents,
+  fetchSyncEventsByTag,
+  publishSyncEvent,
+  publishSyncEvents,
+} from "@/lib/sync/nostr";
+import { buildKeyEpochAnnouncement, buildKeyWrap } from "@/lib/sync/keys";
 import { finalizeEvent, nip44 } from "nostr-tools";
 import QRCode from "qrcode";
 import { deleteDatabaseAll, isDurableStorage, kvGet, kvSet } from "@/lib/local-db";
@@ -678,6 +687,7 @@ function SettingsPage() {
                 value={newLabelName}
                 onChange={(e) => setNewLabelName(e.target.value)}
                 placeholder="e.g. urgent, deep-work"
+                aria-label="New label name"
                 className="w-full sm:w-64"
               />
               <div className="flex items-center gap-1.5">
@@ -929,7 +939,22 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
     const relays = await getRelays();
     const { events } = await fetchAllSyncEvents({ authors: [userId], relays });
     const registry = parseDeviceRegistry(events, userId);
-    setDevices([...registry.certs.values()]);
+    // Show root-certified *and* chain-enrolled devices (paired devices have
+    // no root cert — hiding them would make them unrevocable from the UI).
+    const byPub = new Map<string, DeviceCertInfo>();
+    for (const cert of registry.certs.values()) byPub.set(cert.devicePubHex, cert);
+    for (const enr of registry.enrollments.values()) {
+      if (!byPub.has(enr.devicePubHex)) {
+        byPub.set(enr.devicePubHex, {
+          devicePubHex: enr.devicePubHex,
+          deviceId: enr.deviceId,
+          name: enr.name,
+          issuedAt: new Date(enr.createdAt * 1000).toISOString(),
+          eventId: "",
+        });
+      }
+    }
+    setDevices([...byPub.values()]);
     setRevokedPubs([...registry.revoked]);
   }, [userId]);
 
@@ -1031,6 +1056,7 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
           type: "enroll",
           accountPubHex: userId,
           wrappedDataKey: wrapped,
+          epoch: getCurrentEpoch(),
           enrollCert,
         }),
       );
@@ -1074,9 +1100,41 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
     const res = await publishSyncEvent(ev, relays);
     if (res.ok.length === 0)
       return toast.error("Could not publish revocation (all relays unreachable)");
-    toast.success(
-      "Device revoked for future syncs. It keeps any data it already copied — revocation cannot erase that.",
-    );
+    // Rotate the encryption key epoch so the revoked device — which still
+    // holds the old data key — cannot decrypt data encrypted from now on.
+    // The new key is wrapped to each remaining authorized device; devices
+    // that are offline learn it on their next sync (publishing pauses until
+    // then, so nothing new is encrypted under the old key).
+    try {
+      const nextEpoch = getCurrentEpoch() + 1;
+      const announcement = buildKeyEpochAnnouncement({
+        rootPriv,
+        epoch: nextEpoch,
+        revokedPubHex: devicePubHex,
+        revokedAtSec: ev.created_at,
+      });
+      await publishSyncEvent(announcement, relays);
+      const { events } = await fetchAllSyncEvents({ authors: [userId!], relays });
+      const registry = parseDeviceRegistry(events, userId!);
+      const epochKey = deriveEpochKey(nextEpoch);
+      if (epochKey) {
+        const targets = [...registry.trusted].filter(
+          (p) => p !== userId && p !== devicePubHex && !registry.revoked.has(p),
+        );
+        const wraps = targets.map((t) =>
+          buildKeyWrap({ rootPriv, epoch: nextEpoch, targetPubHex: t, keyBytes: epochKey }),
+        );
+        if (wraps.length > 0) await publishSyncEvents(wraps, relays);
+      }
+      await advanceEpoch(nextEpoch);
+      toast.success(
+        "Device revoked and encryption keys rotated — it cannot read data encrypted from now on. Data it already copied remains readable to it.",
+      );
+    } catch {
+      toast.success(
+        "Device revoked. Encryption-key rotation will complete on the next sync — keep this device online.",
+      );
+    }
     void loadDevices();
   }
 
@@ -1257,6 +1315,7 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
           return (
             <div
               key={d.devicePubHex}
+              data-device-pub={d.devicePubHex}
               className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-2"
             >
               <span className="text-sm font-medium">{d.name || "Device"}</span>
@@ -1270,6 +1329,7 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
                   size="sm"
                   variant="outline"
                   className="cursor-pointer text-destructive"
+                  aria-label={`Revoke ${d.name || "device"} ${d.devicePubHex.slice(0, 8)}`}
                   onClick={() => revokeDevice(d.devicePubHex)}
                 >
                   Revoke
@@ -1279,8 +1339,13 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
           );
         })}
         <p className="text-xs text-muted-foreground">
-          Revoking stops a device from syncing in the future once other devices see the revocation.
-          It cannot erase data that device already downloaded.
+          Revoking stops a device from syncing in the future once other devices see the revocation,
+          and rotates the encryption keys so it cannot read data encrypted after the revocation. It
+          cannot erase — or re-encrypt — data that device already downloaded. Paired devices learn
+          the new key on their next sync; until then their publishing pauses so nothing new is
+          encrypted under the old key. A device restored from the recovery phrase holds the root
+          key: revoking it is not enforceable (it can re-authorize itself) — rotate the account with
+          a new recovery phrase to cut off root-holding devices.
         </p>
       </div>
 

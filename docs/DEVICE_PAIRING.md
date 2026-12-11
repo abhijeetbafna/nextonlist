@@ -69,9 +69,11 @@ device; Settings shows devices and revokes non-current ones where possible.
 Legacy root-signed events remain accepted for backward compatibility.
 
 Honest limits (also in the Settings UI copy):
-- Revocation stops **future** sync acceptance once other devices see it. A
-  device that already downloaded data and keys keeps what it already has —
-  revocation is not retroactive erasure.
+- Revocation stops **future** sync acceptance once other devices see it, and
+  rotates the data-key epoch (see SECURITY.md "Encryption-key rotation"):
+  the revoked device cannot decrypt data encrypted after the rotation. It
+  keeps whatever it already downloaded — revocation is not retroactive
+  erasure, and pre-rotation ciphertext stays readable to it.
 - An offline revoked device won't learn of revocation until it reconnects.
 - Phrase-restored devices hold the root seed by definition and can mint root
   certs indistinguishably from a legitimate new device; against root holders

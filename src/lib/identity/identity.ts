@@ -11,6 +11,14 @@
 // This deliberately does NOT use the NIP-06 derivation path: the entropy is the
 // recoverable secret, and HKDF domain separation keeps signing and encryption
 // keys independent regardless of future NIP-06 guidance changes.
+//
+// Key epochs: the data key rotates on every device revocation. Epoch 0 is the
+// legacy derived key above; epoch n ≥ 1 is HKDF(seed, `data-key/epoch-${n}`)
+// for root devices and is distributed to paired devices wrapped per-device
+// (see sync/keys.ts). A revoked paired device cannot decrypt data encrypted
+// under later epochs. Learned epoch keys persist in an store encrypted under
+// a key derived from the device key (itself inside the password vault), so
+// no password needs to be retained in memory.
 
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
@@ -59,6 +67,8 @@ interface VaultPayload {
   seedB64: string;
   /** Account data key (only on paired vaults; root vaults derive it from the seed). */
   dataKeyB64?: string;
+  /** Epoch of dataKeyB64 on paired vaults (keys learned later live in the epoch store). */
+  dataEpoch?: number;
   email: string;
   pubkeyHex: string;
   // Device credential (vault v2 fields; absent in legacy vaults, migrated on unlock).
@@ -77,7 +87,10 @@ interface Session {
   devicePriv: Uint8Array;
   devicePubHex: string;
   deviceId: string;
-  dataKey: Uint8Array;
+  /** Known epoch → data key. Root sessions derive epochs from the seed on demand. */
+  epochKeys: Map<number, Uint8Array>;
+  /** Epoch used for all new encryption. */
+  currentEpoch: number;
 }
 
 let session: Session | undefined;
@@ -285,7 +298,8 @@ function setSession(
   email: string,
   pubkeyHex: string,
   device: DeviceKeypair,
-  dataKey: Uint8Array,
+  epochKeys: Map<number, Uint8Array>,
+  currentEpoch: number,
 ): LocalUser {
   session = {
     seed,
@@ -295,9 +309,164 @@ function setSession(
     devicePriv: device.priv,
     devicePubHex: device.pubHex,
     deviceId: device.deviceId,
-    dataKey,
+    epochKeys,
+    currentEpoch,
   };
   return { id: pubkeyHex, email };
+}
+
+/* ---------------- key epochs (rotation on revocation) ---------------- */
+
+const EPOCH_STORE_KEY = "epoch-keys-v1";
+export const MAX_DATA_EPOCH = 10_000;
+
+export function deriveEpochKeyFromSeed(seed: Uint8Array, epoch: number): Uint8Array {
+  if (epoch === 0) return dataKeyBytesFromSeed(seed);
+  return hkdf(
+    sha256,
+    seed,
+    HKDF_SALT,
+    new TextEncoder().encode(`nextonlist/data-key/epoch-${epoch}`),
+    32,
+  );
+}
+
+/** Epoch key bytes, deriving from the seed when this is a root session. */
+function epochKeyBytes(epoch: number): Uint8Array | null {
+  const s = session;
+  if (!s || !Number.isInteger(epoch) || epoch < 0 || epoch > MAX_DATA_EPOCH) return null;
+  const hit = s.epochKeys.get(epoch);
+  if (hit) return hit;
+  if (s.seed.length) {
+    const derived = deriveEpochKeyFromSeed(s.seed, epoch);
+    s.epochKeys.set(epoch, derived);
+    return derived;
+  }
+  return null;
+}
+
+export function getCurrentEpoch(): number {
+  return session?.currentEpoch ?? 0;
+}
+
+export function hasEpochKey(epoch: number): boolean {
+  return epochKeyBytes(epoch) !== null;
+}
+
+export function getEpochKeyBytes(epoch: number): Uint8Array | null {
+  const k = epochKeyBytes(epoch);
+  return k ? new Uint8Array(k) : null;
+}
+
+/** Root-only: derive (and cache) an epoch key from the seed, for distribution wraps. */
+export function deriveEpochKey(epoch: number): Uint8Array | null {
+  const s = session;
+  if (!s?.seed.length) return null;
+  const k = epochKeyBytes(epoch);
+  return k ? new Uint8Array(k) : null;
+}
+
+async function epochStoreCryptoKey(devicePriv: Uint8Array): Promise<CryptoKey> {
+  const raw = hkdf(
+    sha256,
+    devicePriv,
+    new TextEncoder().encode("nextonlist-epoch-store-v1"),
+    new TextEncoder().encode("epoch-store"),
+    32,
+  );
+  return crypto.subtle.importKey(
+    "raw",
+    raw as BufferSource,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+async function persistEpochStore(): Promise<void> {
+  if (!session) return;
+  try {
+    const plain = JSON.stringify({
+      accountPubHex: session.pubkeyHex,
+      currentEpoch: session.currentEpoch,
+      keys: Object.fromEntries(
+        [...session.epochKeys.entries()].map(([n, k]) => [String(n), bytesToB64(k)]),
+      ),
+    });
+    const key = await epochStoreCryptoKey(session.devicePriv);
+    const nonce = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: nonce as BufferSource },
+      key,
+      new TextEncoder().encode(plain),
+    );
+    await kvSet(EPOCH_STORE_KEY, `v1.${bytesToB64(nonce)}.${bytesToB64(new Uint8Array(ct))}`);
+  } catch {
+    // Best-effort: keys remain fetchable from relays on the next sync.
+  }
+}
+
+async function loadEpochStore(): Promise<void> {
+  if (!session) return;
+  try {
+    const raw = await kvGet<string>(EPOCH_STORE_KEY);
+    if (!raw) return;
+    const parts = raw.split(".");
+    if (parts[0] !== "v1" || parts.length !== 3) return;
+    const key = await epochStoreCryptoKey(session.devicePriv);
+    const pt = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64ToBytes(parts[1]) as BufferSource },
+      key,
+      b64ToBytes(parts[2]) as BufferSource,
+    );
+    const stored = JSON.parse(new TextDecoder().decode(pt)) as {
+      accountPubHex?: string;
+      currentEpoch?: number;
+      keys?: Record<string, string>;
+    };
+    if (stored.accountPubHex !== session.pubkeyHex) return;
+    for (const [n, b64] of Object.entries(stored.keys ?? {})) {
+      const epoch = Number(n);
+      if (!Number.isInteger(epoch) || epoch < 0 || epoch > MAX_DATA_EPOCH) continue;
+      try {
+        const bytes = b64ToBytes(b64);
+        if (bytes.length === 32) session.epochKeys.set(epoch, bytes);
+      } catch {
+        // Skip malformed entries.
+      }
+    }
+    const wanted =
+      typeof stored.currentEpoch === "number" && Number.isInteger(stored.currentEpoch)
+        ? stored.currentEpoch
+        : 0;
+    // Advance only when the key is actually available (root can always derive).
+    if (wanted > session.currentEpoch && epochKeyBytes(wanted)) {
+      session.currentEpoch = wanted;
+    }
+  } catch {
+    // Missing/corrupt/foreign store: epoch 0 (or vault key) still works.
+  }
+}
+
+/** Record a distributed epoch key; advances the current epoch when newer. */
+export async function learnEpochKey(epoch: number, key: Uint8Array): Promise<void> {
+  const s = requireSession();
+  if (!Number.isInteger(epoch) || epoch < 0 || epoch > MAX_DATA_EPOCH || key.length !== 32) {
+    throw new Error("Invalid epoch key.");
+  }
+  s.epochKeys.set(epoch, new Uint8Array(key));
+  if (epoch > s.currentEpoch) s.currentEpoch = epoch;
+  await persistEpochStore();
+}
+
+/** Root: move to `epoch` (key derived from the seed). Paired: use learnEpochKey. */
+export async function advanceEpoch(epoch: number): Promise<void> {
+  requireSession();
+  if (!epochKeyBytes(epoch)) {
+    throw new Error("This device cannot derive that epoch key (root seed required).");
+  }
+  session!.currentEpoch = epoch;
+  await persistEpochStore();
 }
 
 function requireSession(): Session {
@@ -373,7 +542,15 @@ export async function createIdentity(input: {
     pubkeyHex,
   });
   await kvSet(VAULT_KEY, await wrapPayload(payload, input.password));
-  const user = setSession(seed, email, pubkeyHex, device, dataKeyBytesFromSeed(seed));
+  const user = setSession(
+    seed,
+    email,
+    pubkeyHex,
+    device,
+    new Map([[0, dataKeyBytesFromSeed(seed)]]),
+    0,
+  );
+  await loadEpochStore();
   return { user, mnemonic, npub: npubFromPubkeyHex(pubkeyHex) };
 }
 
@@ -398,8 +575,13 @@ export async function unlock(input: { email: string; password: string }): Promis
   const { payload: migrated, device } = payloadWithDevice(payload);
   if (!hadDevice) await kvSet(VAULT_KEY, await wrapPayload(migrated, input.password));
   const seed = payload.seedB64 ? b64ToBytes(payload.seedB64) : new Uint8Array(0);
-  const dataKey = payload.dataKeyB64 ? b64ToBytes(payload.dataKeyB64) : dataKeyBytesFromSeed(seed);
-  return setSession(seed, payload.email, payload.pubkeyHex, device, dataKey);
+  const dataEpoch = payload.dataKeyB64 ? (payload.dataEpoch ?? 0) : 0;
+  const epochKeys = new Map<number, Uint8Array>([
+    [dataEpoch, payload.dataKeyB64 ? b64ToBytes(payload.dataKeyB64) : dataKeyBytesFromSeed(seed)],
+  ]);
+  const user = setSession(seed, payload.email, payload.pubkeyHex, device, epochKeys, dataEpoch);
+  await loadEpochStore();
+  return user;
 }
 
 export async function restoreFromPhrase(input: {
@@ -417,7 +599,16 @@ export async function restoreFromPhrase(input: {
     pubkeyHex,
   });
   await kvSet(VAULT_KEY, await wrapPayload(payload, input.password));
-  return setSession(seed, email, pubkeyHex, device, dataKeyBytesFromSeed(seed));
+  const user = setSession(
+    seed,
+    email,
+    pubkeyHex,
+    device,
+    new Map([[0, dataKeyBytesFromSeed(seed)]]),
+    0,
+  );
+  await loadEpochStore();
+  return user;
 }
 
 /** Restore from raw seed bytes received over a pairing channel (seed already unwrapped by pairing code). */
@@ -436,13 +627,17 @@ export async function restoreFromSeedBytes(input: {
     pubkeyHex,
   });
   await kvSet(VAULT_KEY, await wrapPayload(payload, input.password));
-  return setSession(
-    new Uint8Array(input.seed),
+  const seedCopy = new Uint8Array(input.seed);
+  const user = setSession(
+    seedCopy,
     email,
     pubkeyHex,
     device,
-    dataKeyBytesFromSeed(input.seed),
+    new Map([[0, dataKeyBytesFromSeed(seedCopy)]]),
+    0,
   );
+  await loadEpochStore();
+  return user;
 }
 
 /**
@@ -456,30 +651,45 @@ export async function restoreFromDataKey(input: {
   accountPubHex: string;
   email: string;
   password: string;
+  /** Epoch of the handed-off key (paired after a rotation). Defaults to legacy epoch 0. */
+  epoch?: number;
 }): Promise<LocalUser> {
-  if (input.dataKey.length !== 32 || !/^[0-9a-fA-F]{64}$/.test(input.accountPubHex))
+  const epoch = input.epoch ?? 0;
+  if (
+    input.dataKey.length !== 32 ||
+    !/^[0-9a-fA-F]{64}$/.test(input.accountPubHex) ||
+    !Number.isInteger(epoch) ||
+    epoch < 0 ||
+    epoch > MAX_DATA_EPOCH
+  )
     throw corruptVault();
   const email = input.email.trim().toLowerCase();
   const { payload, device } = payloadWithDevice({
     v: 1,
     seedB64: "",
     dataKeyB64: bytesToB64(input.dataKey),
+    dataEpoch: epoch,
     email,
     pubkeyHex: input.accountPubHex,
   });
   await kvSet(VAULT_KEY, await wrapPayload(payload, input.password));
-  return setSession(
+  const user = setSession(
     new Uint8Array(0),
     email,
     input.accountPubHex,
     device,
-    new Uint8Array(input.dataKey),
+    new Map([[epoch, new Uint8Array(input.dataKey)]]),
+    epoch,
   );
+  await loadEpochStore();
+  return user;
 }
 
-/** Account data key copy for secure pairing handoff. Never log or persist outside the vault. */
+/** Current-epoch account data key copy for secure pairing handoff. Never log or persist outside the vault. */
 export function getDataKeyBytes(): Uint8Array | null {
-  return session ? new Uint8Array(session.dataKey) : null;
+  if (!session) return null;
+  const k = epochKeyBytes(session.currentEpoch);
+  return k ? new Uint8Array(k) : null;
 }
 
 /** True only on phrase-created/restored devices (root seed present). */
@@ -496,8 +706,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
 
 /* ---------------- data-key encryption (sync payloads) ---------------- */
 
-async function dataCryptoKey(): Promise<CryptoKey> {
-  const raw = requireSession().dataKey;
+async function dataCryptoKey(raw: Uint8Array): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     "raw",
     raw as BufferSource,
@@ -507,28 +716,81 @@ async function dataCryptoKey(): Promise<CryptoKey> {
   );
 }
 
-/** Encrypt bytes for relay publication. Format: v1.<nonceB64>.<ctB64> */
+/**
+ * Encrypt bytes for relay publication, always under the current epoch key.
+ * Format: v2.<epoch>.<nonceB64>.<ctB64>. Legacy v1.<nonce>.<ct> payloads are
+ * epoch 0 and remain decryptable (history stays readable by devices that
+ * legitimately hold the epoch-0 key).
+ */
 export async function encryptWithDataKey(plaintext: Uint8Array): Promise<string> {
-  const key = await dataCryptoKey();
+  const s = requireSession();
+  const raw = epochKeyBytes(s.currentEpoch);
+  if (!raw) {
+    throw new Error(
+      "Encryption key for the current epoch is unavailable (key rotation pending). Sync again or ask the root device to re-distribute keys.",
+    );
+  }
+  const key = await dataCryptoKey(raw);
   const nonce = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: nonce as BufferSource },
     key,
     plaintext as BufferSource,
   );
-  return `v1.${bytesToB64(nonce)}.${bytesToB64(new Uint8Array(ct))}`;
+  return `v2.${s.currentEpoch}.${bytesToB64(nonce)}.${bytesToB64(new Uint8Array(ct))}`;
 }
 
 export async function decryptWithDataKey(payload: string): Promise<Uint8Array> {
-  const [v, nonceB64, ctB64] = payload.split(".");
-  if (v !== "v1" || !nonceB64 || !ctB64) throw new Error("Unsupported sync payload format.");
-  const key = await dataCryptoKey();
-  const pt = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: b64ToBytes(nonceB64) as BufferSource },
-    key,
-    b64ToBytes(ctB64) as BufferSource,
-  );
-  return new Uint8Array(pt);
+  const parts = payload.split(".");
+  let epoch = 0;
+  let nonceB64: string | undefined;
+  let ctB64: string | undefined;
+  if (parts[0] === "v2") {
+    epoch = Number(parts[1]);
+    nonceB64 = parts[2];
+    ctB64 = parts[3];
+    if (!Number.isInteger(epoch) || epoch < 0 || epoch > MAX_DATA_EPOCH || !nonceB64 || !ctB64) {
+      throw new Error("Unsupported sync payload format.");
+    }
+  } else if (parts[0] === "v1") {
+    nonceB64 = parts[1];
+    ctB64 = parts[2];
+    if (!nonceB64 || !ctB64) throw new Error("Unsupported sync payload format.");
+  } else {
+    throw new Error("Unsupported sync payload format.");
+  }
+  requireSession();
+  // Try the tagged epoch first, then every other known key (rollout overlap).
+  const candidates: Uint8Array[] = [];
+  const seen = new Set<number>();
+  for (const e of [epoch, ...session!.epochKeys.keys()]) {
+    if (seen.has(e)) continue;
+    seen.add(e);
+    const k = epochKeyBytes(e);
+    if (k) candidates.push(k);
+  }
+  let nonce: Uint8Array;
+  let ct: Uint8Array;
+  try {
+    nonce = b64ToBytes(nonceB64);
+    ct = b64ToBytes(ctB64);
+  } catch {
+    throw new Error("Unsupported sync payload format.");
+  }
+  for (const raw of candidates) {
+    try {
+      const key = await dataCryptoKey(raw);
+      const pt = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: nonce as BufferSource },
+        key,
+        ct as BufferSource,
+      );
+      return new Uint8Array(pt);
+    } catch {
+      // Wrong epoch key — try the next candidate.
+    }
+  }
+  throw new Error("Cannot decrypt payload: this device does not hold the required epoch key.");
 }
 
 // Re-exported for tests/callers that need raw signing synchronously.

@@ -268,6 +268,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search tasks…"
+                aria-label="Search tasks"
                 className="pl-9"
               />
             </form>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Paperclip, Pause, Play } from "lucide-react";
+import { Check, Paperclip, Pause, Play, RotateCcw } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { LabelChip, PriorityDot } from "@/components/bits";
@@ -129,6 +129,66 @@ export function KanbanBoard({
                       )}
                     </div>
 
+                    {/* Keyboard-operable status controls (drag-and-drop alternative) */}
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {task.status !== "in_progress" && (
+                        <button
+                          type="button"
+                          aria-label={`Start ${task.title}`}
+                          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-muted cursor-pointer"
+                          onClick={() =>
+                            update.mutate({
+                              id: task.id,
+                              status: "in_progress",
+                              completed_at: null,
+                            })
+                          }
+                        >
+                          <Play className="size-3" /> Start
+                        </button>
+                      )}
+                      {task.status !== "on_hold" && (
+                        <button
+                          type="button"
+                          aria-label={`Put ${task.title} on hold`}
+                          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-muted cursor-pointer"
+                          onClick={() =>
+                            update.mutate({ id: task.id, status: "on_hold", completed_at: null })
+                          }
+                        >
+                          <Pause className="size-3" /> Hold
+                        </button>
+                      )}
+                      {task.status !== "done" && (
+                        <button
+                          type="button"
+                          aria-label={`Complete ${task.title}`}
+                          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-muted cursor-pointer"
+                          onClick={() =>
+                            update.mutate({
+                              id: task.id,
+                              status: "done",
+                              completed_at: new Date().toISOString(),
+                            })
+                          }
+                        >
+                          <Check className="size-3" /> Complete
+                        </button>
+                      )}
+                      {task.status !== "todo" && (
+                        <button
+                          type="button"
+                          aria-label={`Move ${task.title} back to To Do`}
+                          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:bg-muted cursor-pointer"
+                          onClick={() =>
+                            update.mutate({ id: task.id, status: "todo", completed_at: null })
+                          }
+                        >
+                          <RotateCcw className="size-3" /> To Do
+                        </button>
+                      )}
+                    </div>
+
                     {/* NESTED SUB-TASKS INSIDE PARENT CARD */}
                     {showSubtasks && kids.length > 0 && (
                       <div className="mt-3 rounded-xl border bg-muted/30 p-2.5 space-y-1.5">
@@ -145,6 +205,7 @@ export function KanbanBoard({
                               className="flex items-center gap-2 rounded-lg bg-card p-1.5 text-xs border shadow-2xs"
                             >
                               <Checkbox
+                                aria-label={`${kid.status === "done" ? "Reopen" : "Complete"} sub-task ${kid.title}`}
                                 checked={kid.status === "done"}
                                 onCheckedChange={() =>
                                   update.mutate({

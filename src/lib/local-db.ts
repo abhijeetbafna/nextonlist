@@ -77,8 +77,13 @@ export async function kvSet(key: string, value: unknown): Promise<void> {
   }
   try {
     await tx("kv", "readwrite", (s) => s.put(value, key));
-  } catch {
+  } catch (err) {
     durable = false;
+    // Quota exhaustion must surface, not silently degrade to memory-only
+    // storage (data would vanish on reload while the UI claims success).
+    // Callers (doc persist, vault write, sync) propagate this to their
+    // error states/toasts; freeing space and retrying recovers.
+    if (err instanceof DOMException && err.name === "QuotaExceededError") throw err;
     memoryKv.set(key, value);
   }
 }
@@ -100,8 +105,9 @@ export async function blobPut(path: string, data: ArrayBuffer): Promise<void> {
   }
   try {
     await tx("attachmentBlobs", "readwrite", (s) => s.put(data, path));
-  } catch {
+  } catch (err) {
     durable = false;
+    if (err instanceof DOMException && err.name === "QuotaExceededError") throw err;
     memoryBlobs.set(path, data);
   }
 }

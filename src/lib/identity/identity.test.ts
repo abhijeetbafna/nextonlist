@@ -126,7 +126,7 @@ describe("vault lifecycle", () => {
   it("round-trips data-key encryption and refuses while locked", async () => {
     await createIdentity({ email: "a@b.co", password: "password-password" });
     const payload = await encryptWithDataKey(new TextEncoder().encode("sync-me"));
-    expect(payload.startsWith("v1.")).toBe(true);
+    expect(payload.startsWith("v2.0.")).toBe(true);
     expect(new TextDecoder().decode(await decryptWithDataKey(payload))).toBe("sync-me");
     lock();
     await expect(encryptWithDataKey(new Uint8Array(1))).rejects.toThrowError(/locked/);

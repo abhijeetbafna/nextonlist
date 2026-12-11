@@ -153,6 +153,7 @@ function DashboardPage() {
           {(["week", "month", "year"] as Range[]).map((r) => (
             <button
               key={r}
+              aria-pressed={range === r}
               onClick={() => setRange(r)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-semibold capitalize",
@@ -228,6 +229,15 @@ function DashboardPage() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          <p className="sr-only">
+            Created versus completed for the selected {range}:{" "}
+            {trend.reduce((n, t) => n + t.created, 0)} created,{" "}
+            {trend.reduce((n, t) => n + t.completed, 0)} completed. Per period:{" "}
+            {trend
+              .map((t) => `${t.name}: ${t.created} created, ${t.completed} completed`)
+              .join("; ")}
+            .
+          </p>
         </div>
 
         <div className="surface-card p-5">
@@ -257,6 +267,13 @@ function DashboardPage() {
               </p>
             )}
           </div>
+          <p className="sr-only">
+            Priority mix for the selected {range}:{" "}
+            {priorityData.length
+              ? priorityData.map((d) => `${d.name}: ${d.value}`).join(", ")
+              : "no tasks"}
+            .
+          </p>
         </div>
       </div>
 
@@ -289,6 +306,11 @@ function DashboardPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <p className="sr-only">
+            Status breakdown for the selected {range}: To Do{" "}
+            {scoped.filter((t) => t.status === "todo").length}, In Progress{" "}
+            {scoped.filter((t) => t.status === "in_progress").length}, Done {done.length}.
+          </p>
         </div>
 
         <div className="surface-card p-5">

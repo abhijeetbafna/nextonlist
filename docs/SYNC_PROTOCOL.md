@@ -41,7 +41,13 @@ legacy `recurrence === "on_hold"` rows if old data is ever imported).
   and **incremental** (`d=<docId>:inc:<head16>`, tags `heads`/`base`, content =
   encrypted framed changes). Unique increment `d` tags mean devices can never
   overwrite each other's increments on a relay.
-- Content: `v1.<nonceB64>.<ctB64>` — AES-256-GCM (data key from HKDF, §SECURITY).
+- Content: `v2.<epoch>.<nonceB64>.<ctB64>` — AES-256-GCM under the **current
+  key epoch** (§SECURITY "Encryption-key rotation"). Legacy `v1.…` payloads
+  are epoch 0 and remain decryptable history. On pull, root-signed
+  `key-epoch:<n>` announcements and per-device `key-wrap:<n>:<pubkey>` events
+  are processed before decryption; a device that knows a rotation happened
+  but lacks the new key pauses publishing instead of encrypting under the
+  old (revoked-device-known) key.
 - Published to **all** configured relays; `synchronized` only after every relay
   acks, `published-partial` if only some do (8 s/relay timeout). Relay list is
   editable in Settings. Defaults: `wss://relay.damus.io`, `wss://nos.lol`,

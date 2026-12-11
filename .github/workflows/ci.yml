@@ -19,3 +19,16 @@ jobs:
       - run: npm test
       - run: npm audit --audit-level=high
       - run: npm run build
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Scans the push/PR range for committed credentials (keys, tokens,
+      # private keys). See docs/SECRET_HISTORY_AUDIT.md for the historical
+      # publishable-key finding and the .gitleaksignore fingerprint process.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

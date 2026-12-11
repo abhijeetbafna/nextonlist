@@ -34,7 +34,7 @@ describe("encrypted backup (H-7)", () => {
     });
     const backup = await createBackup();
     expect(backup.format).toBe("nextonlist-backup-v1");
-    expect(backup.payload.startsWith("v1.")).toBe(true);
+    expect(backup.payload.startsWith("v2.0.")).toBe(true);
     const result = await importBackup(backup);
     expect(result.blobsRestored).toBe(0);
   });

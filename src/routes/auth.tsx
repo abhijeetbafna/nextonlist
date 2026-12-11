@@ -74,6 +74,7 @@ function AuthPage() {
   const pairPrivRef = useRef<Uint8Array | null>(null);
   const pairSeedRef = useRef<Uint8Array | null>(null);
   const pairDataKeyRef = useRef<Uint8Array | null>(null);
+  const pairEpochRef = useRef(0);
   const pairAccountPubRef = useRef<string>("");
   const pairSnapshotRef = useRef<Uint8Array | null>(null);
   const pairNonceRef = useRef<string>("");
@@ -126,10 +127,12 @@ function AuthPage() {
             wrapped?: WrappedSeed;
             wrappedDataKey?: WrappedSeed;
             accountPubHex?: string;
+            epoch?: number;
           };
           if (msg.type === "enroll" && msg.wrappedDataKey && msg.accountPubHex) {
-            // New handoff: data key only — this device never receives the root seed.
+            // New handoff: current-epoch data key only — never the root seed.
             pairDataKeyRef.current = await unwrapSeedWithPrivkey(msg.wrappedDataKey, devicePriv);
+            pairEpochRef.current = typeof msg.epoch === "number" && msg.epoch >= 0 ? msg.epoch : 0;
             pairAccountPubRef.current = msg.accountPubHex;
             maybeReadyForPassword();
           } else if (msg.type === "seed-wrap" && msg.wrapped) {
@@ -258,6 +261,7 @@ function AuthPage() {
             accountPubHex: pairAccountPubRef.current,
             email,
             password: pairPassword,
+            epoch: pairEpochRef.current,
           })
         : await restoreFromSeedBytes({ seed: seed!, email, password: pairPassword });
       if (pairSnapshotRef.current) {
