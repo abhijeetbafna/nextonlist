@@ -120,6 +120,21 @@ learns of revocation only on reconnect. Vault records are validated before
 use (KDF bounds, field lengths → `CORRUPT_VAULT`), so IDB tampering yields a
 clean error, not a hang or silent corruption.
 
+## Optional cloud backup (implemented, separate from Nostr sync)
+
+Settings → Cloud backup can connect Google Drive / OneDrive / Dropbox with
+bring-your-own OAuth client IDs (PKCE; minimum scopes: `drive.file`,
+`Files.ReadWrite.AppFolder`, Dropbox `files.*` in a dedicated folder).
+Payloads are the standard encrypted v2 backups — providers see ciphertext
+plus a metadata-only manifest (timestamps, sizes, generation, SHA-256).
+OAuth tokens are stored in IndexedDB encrypted with the account data key.
+Restore verifies SHA-256 before decryption, previews contents, defaults to
+CRDT merge, and requires explicit confirmation for replace. MEGA (no OAuth;
+would require handling user passwords) and iCloud Drive (no public web API
+without an Apple Developer server component) are documented infeasible in
+`docs/CLOUD_BACKUP.md`. Cloud backup never replaces relay sync and relay
+sync never depends on it.
+
 ## Known limitations (honest list)
 
 1. At-rest data on an unlocked/shared device profile is readable by anyone with

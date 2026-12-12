@@ -17,6 +17,8 @@ import {
   unlock,
   type LocalUser,
 } from "@/lib/identity/identity";
+import { Loader2 } from "lucide-react";
+import { prefetchDocEngine } from "@/lib/sync/doc";
 import { ensureSeeded, replaceDoc, unloadDoc } from "@/lib/sync/store";
 import { initSync, syncNow } from "@/lib/sync/sync";
 import {
@@ -84,11 +86,32 @@ function AuthPage() {
     if (currentUser()) navigate({ to: "/dashboard", replace: true });
   }, [navigate]);
 
+  // Warm the Automerge engine while the user is still typing their password,
+  // so post-unlock navigation doesn't pay the full WASM init inline.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void prefetchDocEngine().catch(() => {});
+    }, 1500);
+    return () => clearTimeout(id);
+  }, []);
+
   async function enterApp(user: LocalUser) {
-    await ensureSeeded(user.id, user.email, name || undefined);
     initSync();
-    void syncNow();
+    // Navigate immediately — dashboard hooks load the doc themselves.
+    // Seeding + first sync run in the background instead of blocking the
+    // transition on engine init and relay round-trips.
     navigate({ to: "/dashboard", replace: true });
+    void (async () => {
+      try {
+        await ensureSeeded(user.id, user.email, name || undefined);
+        await syncNow();
+        // Optional cloud auto-backup (no-op unless enabled + connected).
+        const cloud = await import("@/lib/cloud/engine").catch(() => null);
+        cloud?.initCloudAutoBackup();
+      } catch {
+        // Dashboard surfaces doc-load errors itself; sync retries on change.
+      }
+    })();
   }
 
   /* ---------------- device pairing (new device) ---------------- */
@@ -695,11 +718,18 @@ function AuthPage() {
                 disabled={busy || (mode === "signup" && !agreeTerms)}
                 className="cursor-pointer"
               >
-                {mode === "signin"
-                  ? "Unlock"
-                  : mode === "signup"
-                    ? "Create account"
-                    : "Restore account"}
+                {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+                {busy
+                  ? mode === "signin"
+                    ? "Unlocking…"
+                    : mode === "signup"
+                      ? "Creating…"
+                      : "Restoring…"
+                  : mode === "signin"
+                    ? "Unlock"
+                    : mode === "signup"
+                      ? "Create account"
+                      : "Restore account"}
               </Button>
             </form>
           )}

@@ -43,6 +43,7 @@ operating commercially at scale.
 | Public Nostr relays (user-configurable, defaults damus/nos.lol/nostr.band) | Encrypted sync storage | Ciphertext + pubkey/timing/IP | Not our processors — independent, user-selected; no DPA possible; payloads unreadable by design |
 | Google Public DNS/STUN | Pairing NAT discovery | IP address | Pairing-only; avoidable by not pairing |
 | DiceBear API (api.dicebear.com) | Generated avatar previews in Settings → Profile | IP, user-agent, avatar style/seed | Only fetched when the avatar picker renders; disclosed in Privacy §3; custom upload avoids it |
+| Google Drive / Microsoft OneDrive / Dropbox (user-connected) | Optional encrypted cloud backup (Settings → Cloud backup) | Ciphertext backups + metadata (timestamps, sizes, generations); account email via profile API at connect | Only when the user connects their own account with their own OAuth client ID; minimum scopes; tokens encrypted at rest; disclosed in Privacy §3 |
 | npm / GitHub | Source distribution | Account data on those platforms ( maintainers, not app users) | Users of the app need no GitHub/npm account |
 
 ## Self-service rights implementation

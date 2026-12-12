@@ -3,7 +3,7 @@
 Run: `npm test` (Vitest, node environment — no browser needed). CI runs
 lint → typecheck → tests → `npm audit --audit-level=high` → build on every push/PR.
 
-## Covered today (61 tests, 13 files)
+## Covered today (71 tests, 14 files)
 
 | File | Covers |
 |---|---|
@@ -20,6 +20,7 @@ lint → typecheck → tests → `npm audit --audit-level=high` → build on eve
 | `src/lib/attachment-validation.test.ts` | upload allowlist/size/filename sanitization |
 | `src/lib/sync/keys.test.ts` | key-epoch announcement/wrap round-trip, only-target-device unwrap, non-root announcements ignored (no epoch inflation), malformed wrap targets rejected |
 | `src/lib/identity/key-rotation.test.ts` | **revoked-device simulation**: epoch-0-only holder reads history but cannot decrypt epoch-1 payloads; legitimate key distribution restores access; learned keys persist across lock/unlock (encrypted epoch store); root phrase-restore derives all epochs; legacy v1 payloads still decrypt |
+| `src/lib/cloud/engine.test.ts` | cloud backup engine against an in-memory fake provider: ciphertext-only uploads (no plaintext titles), preview + conflict detection, merge vs explicit replace, cross-account replace/decode refusal, SHA-256 tamper rejection, keep-10 pruning, attachments-off flag, single-flight concurrent triggers, expired-token reconnect state; PKCE challenge vector + implicit-fragment parsing |
 
 Notes: IndexedDB paths are exercised through the in-memory fallback (same async
 API); PBKDF2 uses WebCrypto in Node 22+ CI. The Automerge save/load merge
@@ -44,6 +45,10 @@ pages plus dialog keyboard checks. `scripts/relay-probe.mjs` /
 
 ## Not yet covered (spec §10 scenarios, planned)
 
+- Live cloud-provider OAuth (Google/OneDrive/Dropbox): adapters are covered
+  by fake-provider engine tests; a real-account smoke test needs the user's
+  own OAuth client IDs (setup in Settings → Cloud backup). MEGA/iCloud are
+  documented infeasible in `docs/CLOUD_BACKUP.md`.
 - Two *physical* devices (camera QR scan, real-network WebRTC/NAT, mobile OS
   browser storage eviction): the Playwright run simulates profiles on one
   machine over public relays.

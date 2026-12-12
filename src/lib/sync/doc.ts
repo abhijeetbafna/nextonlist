@@ -46,6 +46,14 @@ async function am(): Promise<typeof Automerge> {
   return automergePromise;
 }
 
+/**
+ * Warm the Automerge WASM engine during idle time (e.g. while the user types
+ * their password) so unlock/enter-app doesn't pay the full init cost inline.
+ */
+export async function prefetchDocEngine(): Promise<void> {
+  await am();
+}
+
 export function taskLabelKey(taskId: string, labelId: string): string {
   return `${taskId}:${labelId}`;
 }

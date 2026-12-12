@@ -101,6 +101,14 @@ function PrivacyPage() {
           entirely.
         </li>
         <li>
+          <strong>Optional cloud backup (only if you connect a provider).</strong> Settings → Cloud
+          backup can store encrypted backups in your own Google Drive, OneDrive, or Dropbox account
+          using your own OAuth client ID with minimum scopes. The provider receives only ciphertext
+          plus backup metadata (timestamps, sizes, version numbers) — never plaintext tasks,
+          attachments, or keys. Disconnecting removes the locally stored token; revoke the app in
+          your provider's settings to cut access entirely.
+        </li>
+        <li>
           <strong>No analytics.</strong> We do not collect usage analytics, crash reports, or
           telemetry, and the app makes no third-party requests beyond the items above. (An earlier
           version fetched a timezone list from a third-party API; that was removed — timezones now
@@ -187,12 +195,12 @@ function PrivacyPage() {
           at any time.
         </li>
         <li>
-          <strong>Deletion.</strong> Settings → Preferences → "Delete local account &amp; data"
-          irreversibly erases the vault, document, and attachments from this browser, and locks the
-          identity. Encrypted copies already published to relays become permanently unreadable once
-          the keys are gone; relays may retain the ciphertext until they prune it. Copies on your{" "}
-          <em>other devices</em> are unaffected — delete them there too (or revoke that device,
-          which also rotates the encryption keys so it cannot read future data).
+          <strong>Deletion.</strong> Settings → Security &amp; data → "Delete local account &amp;
+          data" irreversibly erases the vault, document, and attachments from this browser, and
+          locks the identity. Encrypted copies already published to relays become permanently
+          unreadable once the keys are gone; relays may retain the ciphertext until they prune it.
+          Copies on your <em>other devices</em> are unaffected — delete them there too (or revoke
+          that device, which also rotates the encryption keys so it cannot read future data).
         </li>
         <li>
           <strong>Other rights</strong> (opt-out/objection/restriction under GDPR-style laws;

@@ -9,11 +9,14 @@ import {
   Palette,
   Plus,
   Settings as SettingsIcon,
+  ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
   Upload,
   User,
+  Wifi,
+  Cloud,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -89,6 +92,7 @@ import {
 } from "@/lib/api";
 import { LABEL_COLORS, type Bucket } from "@/lib/types";
 import { BucketDialog } from "@/components/bucket-dialog";
+import { CloudBackupSection } from "@/components/cloud-backup-section";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
@@ -166,8 +170,20 @@ function getDynamicAbstractAvatars(seedOffset = 0): { name: string; url: string 
 
 function SettingsPage() {
   const { tab = "profile" } = Route.useSearch();
-  const [activeTab, setActiveTab] = useState<"profile" | "buckets" | "preferences">(
-    tab === "buckets" ? "buckets" : tab === "preferences" ? "preferences" : "profile",
+  const [activeTab, setActiveTab] = useState<
+    "profile" | "buckets" | "preferences" | "sync" | "cloud" | "security"
+  >(
+    tab === "buckets"
+      ? "buckets"
+      : tab === "preferences"
+        ? "preferences"
+        : tab === "sync"
+          ? "sync"
+          : tab === "cloud"
+            ? "cloud"
+            : tab === "security"
+              ? "security"
+              : "profile",
   );
 
   const { data: profile } = useProfile();
@@ -320,586 +336,593 @@ function SettingsPage() {
       <header>
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your profile, time preferences, buckets and labels.
+          Manage your profile, preferences, sync devices and account security.
         </p>
       </header>
 
-      {/* Tabs navigation */}
-      <div className="flex border-b space-x-2">
-        <button
-          onClick={() => setActiveTab("profile")}
-          className={cn(
-            "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition-all cursor-pointer",
-            activeTab === "profile"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
+      {/* Section rail (sticky on desktop, scrollable chips on mobile) */}
+      <div className="grid items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <nav
+          aria-label="Settings sections"
+          className="surface-card flex gap-1 overflow-x-auto p-2 lg:sticky lg:top-6 lg:flex-col"
         >
-          <User className="size-4" /> Profile & Appearance
-        </button>
+          {(
+            [
+              { id: "profile", label: "Profile & appearance", icon: User },
+              { id: "buckets", label: "Buckets & labels", icon: Tag },
+              { id: "preferences", label: "Preferences", icon: SettingsIcon },
+              { id: "sync", label: "Sync & devices", icon: Wifi },
+              { id: "cloud", label: "Cloud backup", icon: Cloud },
+              { id: "security", label: "Security & data", icon: ShieldCheck },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              aria-current={activeTab === item.id ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors",
+                activeTab === item.id
+                  ? "bg-[#eff6ff] text-[#2941e0] dark:bg-primary/15 dark:text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              <item.icon className="size-4 shrink-0" /> {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="min-w-0">
+          {/* TAB 1: PROFILE & APPEARANCE */}
+          {activeTab === "profile" && (
+            <div className="max-w-2xl space-y-6">
+              <section className="surface-card space-y-5 p-6">
+                <h2 className="text-base font-bold flex items-center gap-2 border-b pb-3">
+                  <User className="size-4 text-primary" /> Avatar & Display Info
+                </h2>
 
-        <button
-          onClick={() => setActiveTab("buckets")}
-          className={cn(
-            "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition-all cursor-pointer",
-            activeTab === "buckets"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Tag className="size-4" /> Buckets & Labels
-        </button>
+                {/* Avatar section */}
+                <div className="space-y-4">
+                  <Label>Profile Avatar</Label>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <Avatar className="size-20 border-2 border-primary/20 shrink-0">
+                      {avatarUrl ? <AvatarImage src={avatarUrl} alt="Avatar" /> : null}
+                      <AvatarFallback className="bg-primary/15 text-xl font-bold text-primary">
+                        {(displayName || user?.email || "?").slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
 
-        <button
-          onClick={() => setActiveTab("preferences")}
-          className={cn(
-            "flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition-all cursor-pointer",
-            activeTab === "preferences"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <SettingsIcon className="size-4" /> Preferences
-        </button>
-      </div>
+                    <div className="space-y-3 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => setAvatarCategory("female")}
+                            className={cn(
+                              "rounded-md px-2.5 py-1 font-bold transition-all cursor-pointer",
+                              avatarCategory === "female"
+                                ? "bg-card text-primary shadow-xs"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            Female
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAvatarCategory("male")}
+                            className={cn(
+                              "rounded-md px-2.5 py-1 font-bold transition-all cursor-pointer",
+                              avatarCategory === "male"
+                                ? "bg-card text-primary shadow-xs"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            Male
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAvatarCategory("abstract")}
+                            className={cn(
+                              "rounded-md px-2.5 py-1 font-bold transition-all cursor-pointer flex items-center gap-1",
+                              avatarCategory === "abstract"
+                                ? "bg-card text-primary shadow-xs"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            <Sparkles className="size-3 text-amber-500" /> Abstract
+                          </button>
+                        </div>
 
-      {/* TAB 1: PROFILE & APPEARANCE */}
-      {activeTab === "profile" && (
-        <div className="max-w-2xl space-y-6">
-          <section className="surface-card space-y-5 p-6">
-            <h2 className="text-base font-bold flex items-center gap-2 border-b pb-3">
-              <User className="size-4 text-primary" /> Avatar & Display Info
-            </h2>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setAvatarSeed((s) => s + 1)}
+                            className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 px-2.5 py-1 text-xs font-semibold hover:bg-muted cursor-pointer transition-colors"
+                            title="Generate new avatar styles"
+                          >
+                            🎲 Randomize
+                          </button>
 
-            {/* Avatar section */}
-            <div className="space-y-4">
-              <Label>Profile Avatar</Label>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <Avatar className="size-20 border-2 border-primary/20 shrink-0">
-                  {avatarUrl ? <AvatarImage src={avatarUrl} alt="Avatar" /> : null}
-                  <AvatarFallback className="bg-primary/15 text-xl font-bold text-primary">
-                    {(displayName || user?.email || "?").slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                          <label className="inline-flex items-center gap-1.5 rounded-lg border bg-muted/40 px-2.5 py-1 text-xs font-semibold hover:bg-muted cursor-pointer transition-colors shrink-0">
+                            <Upload className="size-3.5 text-primary" /> Custom
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={handleAvatarUpload}
+                            />
+                          </label>
+                        </div>
+                      </div>
 
-                <div className="space-y-3 flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setAvatarCategory("female")}
-                        className={cn(
-                          "rounded-md px-2.5 py-1 font-bold transition-all cursor-pointer",
-                          avatarCategory === "female"
-                            ? "bg-card text-primary shadow-xs"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        Female
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAvatarCategory("male")}
-                        className={cn(
-                          "rounded-md px-2.5 py-1 font-bold transition-all cursor-pointer",
-                          avatarCategory === "male"
-                            ? "bg-card text-primary shadow-xs"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        Male
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAvatarCategory("abstract")}
-                        className={cn(
-                          "rounded-md px-2.5 py-1 font-bold transition-all cursor-pointer flex items-center gap-1",
-                          avatarCategory === "abstract"
-                            ? "bg-card text-primary shadow-xs"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        <Sparkles className="size-3 text-amber-500" /> Abstract
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAvatarSeed((s) => s + 1)}
-                        className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 px-2.5 py-1 text-xs font-semibold hover:bg-muted cursor-pointer transition-colors"
-                        title="Generate new avatar styles"
-                      >
-                        🎲 Randomize
-                      </button>
-
-                      <label className="inline-flex items-center gap-1.5 rounded-lg border bg-muted/40 px-2.5 py-1 text-xs font-semibold hover:bg-muted cursor-pointer transition-colors shrink-0">
-                        <Upload className="size-3.5 text-primary" /> Custom
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleAvatarUpload}
-                        />
-                      </label>
+                      <div className="flex flex-wrap gap-2.5 pt-1">
+                        {(avatarCategory === "female"
+                          ? femaleAvatars
+                          : avatarCategory === "male"
+                            ? maleAvatars
+                            : abstractAvatars
+                        ).map((item: { name: string; url: string }) => (
+                          <button
+                            key={item.url}
+                            type="button"
+                            onClick={() => setAvatarUrl(item.url)}
+                            title={item.name}
+                            className={cn(
+                              "size-10 rounded-full overflow-hidden border-2 cursor-pointer transition-transform hover:scale-110 relative bg-muted/30",
+                              avatarUrl === item.url
+                                ? "border-primary ring-2 ring-primary/40 scale-105"
+                                : "border-transparent opacity-80 hover:opacity-100",
+                            )}
+                          >
+                            <img
+                              src={item.url}
+                              alt={item.name}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-full object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex flex-wrap gap-2.5 pt-1">
-                    {(avatarCategory === "female"
-                      ? femaleAvatars
-                      : avatarCategory === "male"
-                        ? maleAvatars
-                        : abstractAvatars
-                    ).map((item: { name: string; url: string }) => (
+                <div className="grid gap-2">
+                  <Label htmlFor="dn">Display Name</Label>
+                  <Input
+                    id="dn"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Your name"
+                  />
+                </div>
+              </section>
+
+              <section className="surface-card space-y-5 p-6">
+                <h2 className="text-base font-bold flex items-center gap-2 border-b pb-3">
+                  <Globe className="size-4 text-primary" /> Timezone & Time Format
+                </h2>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label>Timezone</Label>
+                    <Popover open={tzOpen} onOpenChange={setTzOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={tzOpen}
+                          className="w-full justify-between font-normal text-xs h-9 bg-background cursor-pointer"
+                        >
+                          <span className="truncate">
+                            {timezone
+                              ? timezones.find((tz) => tz.value === timezone)?.label || timezone
+                              : "Search timezone..."}
+                          </span>
+                          <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[320px] sm:w-[380px] p-0" align="start">
+                        <Command>
+                          <CommandInput
+                            placeholder="Search city or timezone (e.g. Kolkata, London, New York)..."
+                            className="h-9 text-xs"
+                          />
+                          <CommandList className="max-h-64 overflow-y-auto">
+                            <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">
+                              No timezone found.
+                            </CommandEmpty>
+                            <CommandGroup>
+                              {timezones.map((tz: { value: string; label: string }) => (
+                                <CommandItem
+                                  key={tz.value}
+                                  value={`${tz.value} ${tz.label}`}
+                                  onSelect={() => {
+                                    setTimezone(tz.value);
+                                    setTzOpen(false);
+                                  }}
+                                  className="text-xs flex items-center justify-between cursor-pointer"
+                                >
+                                  <span className="truncate">{tz.label}</span>
+                                  <Check
+                                    className={cn(
+                                      "size-3.5 shrink-0 ml-2",
+                                      timezone === tz.value
+                                        ? "opacity-100 text-primary"
+                                        : "opacity-0",
+                                    )}
+                                  />
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <Label>Time Format</Label>
+                    <div className="flex gap-2 rounded-xl bg-muted p-1">
                       <button
-                        key={item.url}
                         type="button"
-                        onClick={() => setAvatarUrl(item.url)}
-                        title={item.name}
+                        onClick={() => setTimeFormat("12h")}
                         className={cn(
-                          "size-10 rounded-full overflow-hidden border-2 cursor-pointer transition-transform hover:scale-110 relative bg-muted/30",
-                          avatarUrl === item.url
-                            ? "border-primary ring-2 ring-primary/40 scale-105"
-                            : "border-transparent opacity-80 hover:opacity-100",
+                          "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
+                          timeFormat === "12h"
+                            ? "bg-card shadow-sm text-foreground"
+                            : "text-muted-foreground",
                         )}
                       >
-                        <img
-                          src={item.url}
-                          alt={item.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-full object-cover"
-                        />
+                        12-hour (10:06 PM)
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setTimeFormat("24h")}
+                        className={cn(
+                          "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
+                          timeFormat === "24h"
+                            ? "bg-card shadow-sm text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        24-hour (22:06)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleSaveProfile}
+                  disabled={updateProfile.isPending}
+                  className="cursor-pointer"
+                >
+                  Save Profile & Appearance
+                </Button>
+              </section>
+            </div>
+          )}
+
+          {/* TAB 2: BUCKETS & LABELS */}
+          {activeTab === "buckets" && (
+            <div className="max-w-3xl space-y-6">
+              <section className="surface-card p-6 space-y-4">
+                <div className="flex items-center justify-between border-b pb-3">
+                  <div>
+                    <h2 className="text-base font-bold flex items-center gap-2">
+                      <Palette className="size-4 text-primary" /> Project Buckets
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Categorise tasks with custom icons & colors
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => setCreateBucketOpen(true)}
+                    className="gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="size-4" /> New Bucket
+                  </Button>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {buckets.map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border bg-muted/20 p-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xl leading-none">{b.icon || "📁"}</span>
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm truncate">{b.name}</p>
+                          <span
+                            className="inline-block size-2 rounded-full"
+                            style={{ backgroundColor: b.color }}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 cursor-pointer"
+                          onClick={() => setEditingBucket(b)}
+                        >
+                          ✏️
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-muted-foreground hover:text-destructive cursor-pointer"
+                          onClick={() => {
+                            if (confirm(`Delete bucket “${b.name}”?`)) bucketM.remove.mutate(b.id);
+                          }}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {buckets.length === 0 && (
+                    <p className="text-sm text-muted-foreground italic py-4 col-span-2 text-center">
+                      No buckets created yet. Click "New Bucket" to add one!
+                    </p>
+                  )}
+                </div>
+              </section>
+
+              <section className="surface-card p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-bold flex items-center gap-2">
+                    <Tag className="size-4 text-primary" /> Color Labels
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Add tags to highlight priority or categories
+                  </p>
+                </div>
+
+                <form
+                  className="flex flex-wrap items-center gap-2 pt-1"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newLabelName.trim()) return toast.error("Label name required");
+                    await labelM.create.mutateAsync({
+                      name: newLabelName.trim(),
+                      color: newLabelColor,
+                    });
+                    setNewLabelName("");
+                    toast.success("Label created!");
+                  }}
+                >
+                  <Input
+                    value={newLabelName}
+                    onChange={(e) => setNewLabelName(e.target.value)}
+                    placeholder="e.g. urgent, deep-work"
+                    aria-label="New label name"
+                    className="w-full sm:w-64"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    {LABEL_COLORS.map((c) => (
+                      <button
+                        type="button"
+                        key={c}
+                        onClick={() => setNewLabelColor(c)}
+                        className={cn(
+                          "size-6 rounded-full cursor-pointer transition-transform",
+                          newLabelColor === c
+                            ? "ring-2 ring-primary scale-110"
+                            : "opacity-70 hover:opacity-100",
+                        )}
+                        style={{ backgroundColor: c }}
+                      />
                     ))}
                   </div>
-                </div>
-              </div>
-            </div>
+                  <Button type="submit" size="sm" className="gap-1 cursor-pointer">
+                    <Plus className="size-4" /> Add Label
+                  </Button>
+                </form>
 
-            <div className="grid gap-2">
-              <Label htmlFor="dn">Display Name</Label>
-              <Input
-                id="dn"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your name"
-              />
-            </div>
-          </section>
-
-          <section className="surface-card space-y-5 p-6">
-            <h2 className="text-base font-bold flex items-center gap-2 border-b pb-3">
-              <Globe className="size-4 text-primary" /> Timezone & Time Format
-            </h2>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>Timezone</Label>
-                <Popover open={tzOpen} onOpenChange={setTzOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={tzOpen}
-                      className="w-full justify-between font-normal text-xs h-9 bg-background cursor-pointer"
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {labels.map((l) => (
+                    <span
+                      key={l.id}
+                      className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+                      style={{ backgroundColor: `${l.color}1f`, color: l.color }}
                     >
-                      <span className="truncate">
-                        {timezone
-                          ? timezones.find((tz) => tz.value === timezone)?.label || timezone
-                          : "Search timezone..."}
-                      </span>
-                      <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[320px] sm:w-[380px] p-0" align="start">
-                    <Command>
-                      <CommandInput
-                        placeholder="Search city or timezone (e.g. Kolkata, London, New York)..."
-                        className="h-9 text-xs"
-                      />
-                      <CommandList className="max-h-64 overflow-y-auto">
-                        <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">
-                          No timezone found.
-                        </CommandEmpty>
-                        <CommandGroup>
-                          {timezones.map((tz: { value: string; label: string }) => (
-                            <CommandItem
-                              key={tz.value}
-                              value={`${tz.value} ${tz.label}`}
-                              onSelect={() => {
-                                setTimezone(tz.value);
-                                setTzOpen(false);
-                              }}
-                              className="text-xs flex items-center justify-between cursor-pointer"
-                            >
-                              <span className="truncate">{tz.label}</span>
-                              <Check
-                                className={cn(
-                                  "size-3.5 shrink-0 ml-2",
-                                  timezone === tz.value ? "opacity-100 text-primary" : "opacity-0",
-                                )}
-                              />
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div className="grid gap-2">
-                <Label>Time Format</Label>
-                <div className="flex gap-2 rounded-xl bg-muted p-1">
-                  <button
-                    type="button"
-                    onClick={() => setTimeFormat("12h")}
-                    className={cn(
-                      "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
-                      timeFormat === "12h"
-                        ? "bg-card shadow-sm text-foreground"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    12-hour (10:06 PM)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTimeFormat("24h")}
-                    className={cn(
-                      "flex-1 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
-                      timeFormat === "24h"
-                        ? "bg-card shadow-sm text-foreground"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    24-hour (22:06)
-                  </button>
+                      {l.name}
+                      <button
+                        type="button"
+                        onClick={() => labelM.remove.mutate(l.id)}
+                        className="hover:opacity-80 cursor-pointer"
+                        aria-label={`Delete ${l.name}`}
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    </span>
+                  ))}
+                  {labels.length === 0 && (
+                    <p className="text-xs text-muted-foreground italic">No labels created yet.</p>
+                  )}
                 </div>
-              </div>
+              </section>
             </div>
+          )}
 
-            <Button
-              onClick={handleSaveProfile}
-              disabled={updateProfile.isPending}
-              className="cursor-pointer"
-            >
-              Save Profile & Appearance
-            </Button>
-          </section>
-        </div>
-      )}
-
-      {/* TAB 2: BUCKETS & LABELS */}
-      {activeTab === "buckets" && (
-        <div className="max-w-3xl space-y-6">
-          <section className="surface-card p-6 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h2 className="text-base font-bold flex items-center gap-2">
-                  <Palette className="size-4 text-primary" /> Project Buckets
+          {/* TAB 3: PREFERENCES & ACCOUNT */}
+          {activeTab === "preferences" && (
+            <div className="max-w-xl space-y-6">
+              <section className="surface-card space-y-5 p-6">
+                <h2 className="text-base font-bold flex items-center gap-2 border-b pb-3">
+                  <Clock className="size-4 text-primary" /> Task & Calendar Preferences
                 </h2>
-                <p className="text-xs text-muted-foreground">
-                  Categorise tasks with custom icons & colors
-                </p>
-              </div>
-              <Button
-                size="sm"
-                onClick={() => setCreateBucketOpen(true)}
-                className="gap-1.5 cursor-pointer"
-              >
-                <Plus className="size-4" /> New Bucket
-              </Button>
-            </div>
 
-            <div className="grid gap-2 sm:grid-cols-2">
-              {buckets.map((b) => (
-                <div
-                  key={b.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border bg-muted/20 p-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xl leading-none">{b.icon || "📁"}</span>
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm truncate">{b.name}</p>
-                      <span
-                        className="inline-block size-2 rounded-full"
-                        style={{ backgroundColor: b.color }}
-                      />
-                    </div>
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label>Week starts on</Label>
+                    <Select value={weekStart} onValueChange={setWeekStart}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0">Sunday</SelectItem>
+                        <SelectItem value="1">Monday</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8 cursor-pointer"
-                      onClick={() => setEditingBucket(b)}
-                    >
-                      ✏️
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8 text-muted-foreground hover:text-destructive cursor-pointer"
-                      onClick={() => {
-                        if (confirm(`Delete bucket “${b.name}”?`)) bucketM.remove.mutate(b.id);
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+
+                  <div className="grid gap-2">
+                    <Label>Flag tasks as urgent within</Label>
+                    <Select value={urgencyHours} onValueChange={setUrgencyHours}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="6">6 hours</SelectItem>
+                        <SelectItem value="12">12 hours</SelectItem>
+                        <SelectItem value="24">24 hours</SelectItem>
+                        <SelectItem value="48">48 hours</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-              ))}
-              {buckets.length === 0 && (
-                <p className="text-sm text-muted-foreground italic py-4 col-span-2 text-center">
-                  No buckets created yet. Click "New Bucket" to add one!
-                </p>
-              )}
-            </div>
-          </section>
 
-          <section className="surface-card p-6 space-y-4">
-            <div>
-              <h2 className="text-base font-bold flex items-center gap-2">
-                <Tag className="size-4 text-primary" /> Color Labels
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Add tags to highlight priority or categories
-              </p>
-            </div>
-
-            <form
-              className="flex flex-wrap items-center gap-2 pt-1"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!newLabelName.trim()) return toast.error("Label name required");
-                await labelM.create.mutateAsync({
-                  name: newLabelName.trim(),
-                  color: newLabelColor,
-                });
-                setNewLabelName("");
-                toast.success("Label created!");
-              }}
-            >
-              <Input
-                value={newLabelName}
-                onChange={(e) => setNewLabelName(e.target.value)}
-                placeholder="e.g. urgent, deep-work"
-                aria-label="New label name"
-                className="w-full sm:w-64"
-              />
-              <div className="flex items-center gap-1.5">
-                {LABEL_COLORS.map((c) => (
-                  <button
-                    type="button"
-                    key={c}
-                    onClick={() => setNewLabelColor(c)}
-                    className={cn(
-                      "size-6 rounded-full cursor-pointer transition-transform",
-                      newLabelColor === c
-                        ? "ring-2 ring-primary scale-110"
-                        : "opacity-70 hover:opacity-100",
-                    )}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-              <Button type="submit" size="sm" className="gap-1 cursor-pointer">
-                <Plus className="size-4" /> Add Label
-              </Button>
-            </form>
-
-            <div className="flex flex-wrap gap-2 pt-2">
-              {labels.map((l) => (
-                <span
-                  key={l.id}
-                  className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
-                  style={{ backgroundColor: `${l.color}1f`, color: l.color }}
+                <Button
+                  onClick={handleSavePreferences}
+                  disabled={updateProfile.isPending}
+                  className="cursor-pointer"
                 >
-                  {l.name}
-                  <button
-                    type="button"
-                    onClick={() => labelM.remove.mutate(l.id)}
-                    className="hover:opacity-80 cursor-pointer"
-                    aria-label={`Delete ${l.name}`}
+                  Save Preferences
+                </Button>
+              </section>
+            </div>
+          )}
+
+          {/* SECURITY & DATA: session, password, erasure */}
+          {activeTab === "security" && (
+            <div className="max-w-xl space-y-6">
+              <section className="surface-card space-y-4 p-6">
+                <h2 className="flex items-center gap-2 border-b pb-3 text-base font-bold">
+                  <LogOut className="size-4 text-primary" /> Account session
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Signed in as: <span className="font-semibold text-foreground">{user?.email}</span>
+                </p>
+                {user?.id && (
+                  <div className="rounded-lg bg-muted/60 px-3 py-2">
+                    <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      Account ID (public key)
+                    </p>
+                    <p className="mt-1 font-mono text-xs break-all text-foreground/80">
+                      {npubFromPubkeyHex(user.id)}
+                    </p>
+                  </div>
+                )}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="cur-pass">Current password</Label>
+                    <Input
+                      id="cur-pass"
+                      type="password"
+                      autoComplete="current-password"
+                      value={curPass}
+                      onChange={(e) => setCurPass(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="new-pass">New password (12+ characters)</Label>
+                    <Input
+                      id="new-pass"
+                      type="password"
+                      autoComplete="new-password"
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    className="cursor-pointer"
+                    disabled={changingPass}
+                    onClick={async () => {
+                      if (newPass.length < 12)
+                        return toast.error("New password must be at least 12 characters");
+                      setChangingPass(true);
+                      try {
+                        await changePassword(curPass, newPass);
+                        setCurPass("");
+                        setNewPass("");
+                        toast.success("Password changed — your identity and data stay the same");
+                      } catch (err) {
+                        toast.error(
+                          err instanceof Error ? err.message : "Could not change password",
+                        );
+                      } finally {
+                        setChangingPass(false);
+                      }
+                    }}
                   >
-                    <Trash2 className="size-3" />
-                  </button>
-                </span>
-              ))}
-              {labels.length === 0 && (
-                <p className="text-xs text-muted-foreground italic">No labels created yet.</p>
-              )}
+                    Change password
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="cursor-pointer hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => {
+                      lock();
+                      unloadDoc();
+                      navigate({ to: "/auth", replace: true });
+                    }}
+                  >
+                    Lock & sign out
+                  </Button>
+                </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Locking clears the key from memory — your local data stays on this device.
+                  Changing the password only re-wraps it; your account ID and phrase don’t change.
+                </p>
+              </section>
+
+              <section className="surface-card space-y-3 border-destructive/40 p-6">
+                <h2 className="text-base font-bold text-destructive">
+                  Delete local account &amp; data
+                </h2>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Permanently erases everything stored in this browser. Relay copies become
+                  unreadable without your keys. Export a backup first — this cannot be undone.
+                </p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="grid gap-2">
+                    <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
+                    <Input
+                      id="delete-confirm"
+                      value={deleteText}
+                      onChange={(e) => setDeleteText(e.target.value)}
+                      placeholder="DELETE"
+                      autoComplete="off"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="cursor-pointer text-destructive hover:bg-destructive/10"
+                    disabled={deleteText !== "DELETE"}
+                    onClick={async () => {
+                      lock();
+                      await deleteDatabaseAll();
+                      window.location.href = "/auth";
+                    }}
+                  >
+                    Delete everything on this device
+                  </Button>
+                </div>
+              </section>
             </div>
-          </section>
+          )}
+
+          {/* SYNC & DEVICES: status, pairing, revocation, relays, backup */}
+          {activeTab === "sync" && <SyncDevicesSection userId={user?.id} />}
+          {activeTab === "cloud" && <CloudBackupSection />}
         </div>
-      )}
-
-      {/* TAB 3: PREFERENCES & ACCOUNT */}
-      {activeTab === "preferences" && (
-        <div className="max-w-xl space-y-6">
-          <section className="surface-card space-y-5 p-6">
-            <h2 className="text-base font-bold flex items-center gap-2 border-b pb-3">
-              <Clock className="size-4 text-primary" /> Task & Calendar Preferences
-            </h2>
-
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label>Week starts on</Label>
-                <Select value={weekStart} onValueChange={setWeekStart}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">Sunday</SelectItem>
-                    <SelectItem value="1">Monday</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid gap-2">
-                <Label>Flag tasks as urgent within</Label>
-                <Select value={urgencyHours} onValueChange={setUrgencyHours}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="6">6 hours</SelectItem>
-                    <SelectItem value="12">12 hours</SelectItem>
-                    <SelectItem value="24">24 hours</SelectItem>
-                    <SelectItem value="48">48 hours</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <Button
-              onClick={handleSavePreferences}
-              disabled={updateProfile.isPending}
-              className="cursor-pointer"
-            >
-              Save Preferences
-            </Button>
-          </section>
-
-          <section className="surface-card space-y-4 p-6">
-            <h2 className="text-base font-bold text-destructive flex items-center gap-2">
-              <LogOut className="size-4" /> Account Session
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Signed in as: <span className="font-semibold text-foreground">{user?.email}</span>
-            </p>
-            {user?.id && (
-              <p className="text-xs text-muted-foreground break-all">
-                Account ID (public key):{" "}
-                <span className="font-mono">{npubFromPubkeyHex(user.id)}</span>
-              </p>
-            )}
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="cur-pass">Current password</Label>
-                <Input
-                  id="cur-pass"
-                  type="password"
-                  autoComplete="current-password"
-                  value={curPass}
-                  onChange={(e) => setCurPass(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="new-pass">New password (12+ characters)</Label>
-                <Input
-                  id="new-pass"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPass}
-                  onChange={(e) => setNewPass(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                className="cursor-pointer"
-                disabled={changingPass}
-                onClick={async () => {
-                  if (newPass.length < 12)
-                    return toast.error("New password must be at least 12 characters");
-                  setChangingPass(true);
-                  try {
-                    await changePassword(curPass, newPass);
-                    setCurPass("");
-                    setNewPass("");
-                    toast.success("Password changed — your identity and data stay the same");
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : "Could not change password");
-                  } finally {
-                    setChangingPass(false);
-                  }
-                }}
-              >
-                Change password
-              </Button>
-              <Button
-                variant="outline"
-                className="cursor-pointer text-destructive hover:bg-destructive/10"
-                onClick={() => {
-                  lock();
-                  unloadDoc();
-                  navigate({ to: "/auth", replace: true });
-                }}
-              >
-                Lock & sign out
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Locking clears the unlocked key from memory; your local data stays on this device.
-              Changing the password only re-wraps the key — your account ID and recovery phrase are
-              unchanged.
-            </p>
-          </section>
-
-          <section className="surface-card space-y-3 border-destructive/40 p-6">
-            <h2 className="text-base font-bold text-destructive">
-              Delete local account &amp; data
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Permanently erases the vault, tasks, profile, and attachments stored in this browser,
-              and locks your identity. Encrypted copies already published to relays become
-              unreadable without your keys (relays may retain the ciphertext until they prune it).
-              Export a backup first if you might want this data back. This cannot be undone.
-            </p>
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="grid gap-2">
-                <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
-                <Input
-                  id="delete-confirm"
-                  value={deleteText}
-                  onChange={(e) => setDeleteText(e.target.value)}
-                  placeholder="DELETE"
-                  autoComplete="off"
-                />
-              </div>
-              <Button
-                variant="outline"
-                className="cursor-pointer text-destructive hover:bg-destructive/10"
-                disabled={deleteText !== "DELETE"}
-                onClick={async () => {
-                  lock();
-                  await deleteDatabaseAll();
-                  window.location.href = "/auth";
-                }}
-              >
-                Delete everything on this device
-              </Button>
-            </div>
-          </section>
-
-          <SyncDevicesSection userId={user?.id} />
-        </div>
-      )}
+      </div>
 
       <BucketDialog
         open={createBucketOpen || !!editingBucket}
@@ -1138,70 +1161,125 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
     void loadDevices();
   }
 
+  const statePill =
+    status?.state === "synchronized"
+      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+      : status?.state === "published-partial"
+        ? "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+        : status?.state === "offline" || status?.state === "sync-error"
+          ? "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+          : status?.state === "local-only"
+            ? "bg-muted text-muted-foreground"
+            : "bg-[#eff6ff] text-[#2941e0] dark:bg-primary/15 dark:text-primary";
+  const stateDot =
+    status?.state === "synchronized"
+      ? "bg-emerald-500"
+      : status?.state === "published-partial"
+        ? "bg-amber-500"
+        : status?.state === "offline" || status?.state === "sync-error"
+          ? "bg-red-500"
+          : status?.state === "local-only"
+            ? "bg-muted-foreground"
+            : "animate-pulse bg-[#2941e0]";
+
   return (
-    <section className="surface-card space-y-3 p-6">
-      <h2 className="text-base font-bold">Devices & Synchronization</h2>
-      <div className="grid gap-1 text-sm text-muted-foreground">
-        <p>
-          This device: <span className="font-semibold text-foreground">authorized (current)</span>
-          {userId ? <span className="font-mono text-xs"> · {userId.slice(0, 12)}…</span> : null}
-        </p>
-        <p>
-          Status:{" "}
-          <span className="font-semibold text-foreground">
+    <div className="space-y-6">
+      <section className="surface-card space-y-4 p-6" aria-label="Sync status">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold">Sync status</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              This device is authorized
+              {userId ? <span className="font-mono text-xs"> · {userId.slice(0, 12)}…</span> : null}
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${statePill}`}
+          >
+            <span className={`size-2 rounded-full ${stateDot}`} aria-hidden="true" />
             {status ? stateLabel[status.state] : "…"}
           </span>
-          {status?.lastOkAt && <> · last published {new Date(status.lastOkAt).toLocaleString()}</>}
-          {status?.lastCheckedAt && (
-            <> · relays last checked {new Date(status.lastCheckedAt).toLocaleString()}</>
-          )}
+        </div>
+        <div className="grid gap-3 text-sm sm:grid-cols-3">
+          <div className="rounded-xl bg-muted/50 px-3 py-2.5">
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              Last published
+            </p>
+            <p className="mt-1 font-medium">
+              {status?.lastOkAt ? new Date(status.lastOkAt).toLocaleString() : "Not yet"}
+            </p>
+          </div>
+          <div className="rounded-xl bg-muted/50 px-3 py-2.5">
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              Relays last checked
+            </p>
+            <p className="mt-1 font-medium">
+              {status?.lastCheckedAt ? new Date(status.lastCheckedAt).toLocaleString() : "Not yet"}
+            </p>
+          </div>
+          <div className="rounded-xl bg-muted/50 px-3 py-2.5">
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              Relays
+            </p>
+            <p className="mt-1 font-medium">{status ? status.relays.length : "…"} configured</p>
+          </div>
+        </div>
+        <p className="font-mono text-xs break-all text-muted-foreground">
+          {status?.relays.join(", ") ?? "…"}
         </p>
-        <p className="text-xs">
-          Relay acknowledgement means relays accepted your encrypted changes — it does not prove
-          another device has downloaded or merged them. Open the app on your other device to confirm
+        <p className="text-xs leading-5 text-muted-foreground">
+          Relay acknowledgement confirms receipt only — open the app on your other device to confirm
           it caught up.
           {hasRootKey()
             ? ""
-            : " This is a paired device: it holds no root key, so it cannot issue root certificates or revoke devices."}
+            : " This is a paired device: no root key, so it can't issue certificates or revoke devices."}
         </p>
-        <p>
-          Relays: <span className="font-mono text-xs">{status?.relays.join(", ") ?? "…"}</span>
-        </p>
-        {status?.lastError && <p className="text-xs text-destructive">{status.lastError}</p>}
-      </div>
-      <Button
-        variant="outline"
-        className="cursor-pointer"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            const s = await syncNow();
-            setStatus(s);
-            toast.success(
-              s.state === "synchronized"
-                ? "Published to all relays"
-                : s.state === "published-partial"
-                  ? "Published to some relays — see status above"
-                  : "Sync attempted — see status above",
-            );
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Sync now
-      </Button>
-      {!durable && (
-        <p className="text-xs text-destructive">
-          Warning: browser storage is unavailable or blocked on this device, so data below is kept
-          only in memory for this tab and will be lost on reload. Use a normal browser window (not
-          private browsing) for durable local storage.
-        </p>
-      )}
+        {status?.lastError && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+            {status.lastError}
+          </p>
+        )}
+        <Button
+          variant="outline"
+          className="cursor-pointer"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const s = await syncNow();
+              setStatus(s);
+              toast.success(
+                s.state === "synchronized"
+                  ? "Published to all relays"
+                  : s.state === "published-partial"
+                    ? "Published to some relays — see status above"
+                    : "Sync attempted — see status above",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Sync now
+        </Button>
+        {!durable && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+            Browser storage is unavailable here, so data is kept only in memory for this tab and
+            will be lost on reload. Use a normal (non-private) window for durable storage.
+          </p>
+        )}
+      </section>
 
-      <div className="grid gap-3 rounded-xl border p-4">
-        <p className="font-semibold text-sm">Add a device</p>
+      <section className="surface-card space-y-4 p-6" aria-label="Add a device">
+        <div>
+          <h2 className="text-base font-bold">Add a device</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Pair a phone or another browser — your root key never leaves this device.
+          </p>
+        </div>
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          1 · Show an invite on the new device
+        </p>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
@@ -1261,8 +1339,13 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
             </Button>
           </div>
         ))}
+        <div className="border-t pt-4">
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            2 · Or approve a code from the new device
+          </p>
+        </div>
         <div className="grid gap-2">
-          <Label htmlFor="paste-offer">Or paste an offer code from the new device</Label>
+          <Label htmlFor="paste-offer">Offer code from the new device</Label>
           <textarea
             id="paste-offer"
             value={pasteOffer}
@@ -1299,10 +1382,10 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
             </>
           )}
         </div>
-      </div>
+      </section>
 
-      <div className="grid gap-2">
-        <p className="font-semibold text-sm">Connected devices</p>
+      <section className="surface-card space-y-4 p-6" aria-label="Connected devices">
+        <h2 className="text-base font-bold">Connected devices</h2>
         {devices.length === 0 && (
           <p className="text-xs text-muted-foreground">
             No device certificates published yet — this device will publish one on next sync.
@@ -1338,44 +1421,65 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
             </div>
           );
         })}
-        <p className="text-xs text-muted-foreground">
-          Revoking stops a device from syncing in the future once other devices see the revocation,
-          and rotates the encryption keys so it cannot read data encrypted after the revocation. It
-          cannot erase — or re-encrypt — data that device already downloaded. Paired devices learn
-          the new key on their next sync; until then their publishing pauses so nothing new is
-          encrypted under the old key. A device restored from the recovery phrase holds the root
-          key: revoking it is not enforceable (it can re-authorize itself) — rotate the account with
-          a new recovery phrase to cut off root-holding devices.
-        </p>
-      </div>
+        <details className="text-xs leading-5 text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-foreground/80 hover:text-foreground">
+            How revocation works
+          </summary>
+          <p className="mt-2">
+            Revoking stops a device from syncing in the future once other devices see the
+            revocation, and rotates the encryption keys so it cannot read data encrypted after the
+            revocation. It cannot erase — or re-encrypt — data that device already downloaded.
+            Paired devices learn the new key on their next sync; until then their publishing pauses
+            so nothing new is encrypted under the old key. A device restored from the recovery
+            phrase holds the root key: revoking it is not enforceable (it can re-authorize itself) —
+            rotate the account with a new recovery phrase to cut off root-holding devices.
+          </p>
+        </details>
+      </section>
 
-      <div className="grid gap-2">
-        <Label htmlFor="relays">Sync relays (one per line)</Label>
-        <textarea
-          id="relays"
-          value={relaysText}
-          onChange={(e) => setRelaysText(e.target.value)}
-          className="min-h-20 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
-        />
-        <Button
-          variant="outline"
-          className="cursor-pointer w-fit"
-          onClick={async () => {
-            await setRelays(
-              relaysText
-                .split(/\s+/)
-                .map((s) => s.trim())
-                .filter(Boolean),
-            );
-            toast.success("Relays saved");
-          }}
-        >
-          Save relays
-        </Button>
-      </div>
+      <section className="surface-card space-y-4 p-6" aria-label="Sync relays">
+        <div>
+          <h2 className="text-base font-bold">Sync relays</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Encrypted sync goes to these relays. Clear the list and save for local-only — nothing is
+            published.
+          </p>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="relays" className="sr-only">
+            Sync relays (one per line)
+          </Label>
+          <textarea
+            id="relays"
+            value={relaysText}
+            onChange={(e) => setRelaysText(e.target.value)}
+            className="min-h-20 rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+          />
+          <Button
+            variant="outline"
+            className="cursor-pointer w-fit"
+            onClick={async () => {
+              await setRelays(
+                relaysText
+                  .split(/\s+/)
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              );
+              toast.success("Relays saved");
+            }}
+          >
+            Save relays
+          </Button>
+        </div>
+      </section>
 
-      <div className="grid gap-2">
-        <p className="font-semibold text-sm">Backup &amp; legacy import</p>
+      <section className="surface-card space-y-4 p-6" aria-label="Backup">
+        <div>
+          <h2 className="text-base font-bold">Backup</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            An encrypted export of everything. Importing merges — it never overwrites.
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
@@ -1417,7 +1521,16 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
               }}
             />
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Backups are encrypted with your account key — importing still needs your unlocked account.
+        </p>
+        <div className="rounded-xl bg-muted/50 p-3">
+          <p className="text-xs font-semibold">Migrating from the old Supabase version?</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            Import a legacy export (see docs/MIGRATION.md) — it merges by id and never overwrites.
+          </p>
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 py-2 text-sm font-medium hover:bg-accent">
             Import legacy Supabase export
             <input
               type="file"
@@ -1443,19 +1556,13 @@ function SyncDevicesSection({ userId }: { userId?: string }) {
             />
           </label>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Backup files are encrypted with your account key — anyone with the file still needs your
-          unlocked account to read them. Legacy Supabase exports merge by id and never overwrite
-          existing records (see docs/MIGRATION.md for how to export).
-        </p>
-      </div>
+      </section>
 
-      <p className="text-xs text-muted-foreground">
-        Data syncs encrypted through public Nostr relays — relays see timestamps and sizes, never
-        your tasks. If every relay is unreachable the app keeps working locally. Add another device
-        by QR pairing above, or by restoring your account there with your recovery phrase. If you
-        lose both the phrase and every enrolled device, the account cannot be recovered.
+      <p className="px-1 text-xs leading-5 text-muted-foreground">
+        Relays see timestamps and sizes, never your tasks. If every relay is unreachable the app
+        keeps working locally. Lose both your recovery phrase and every enrolled device, and the
+        account cannot be recovered.
       </p>
-    </section>
+    </div>
   );
 }

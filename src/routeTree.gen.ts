@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CloudCallbackRouteImport } from './routes/cloud-callback'
 import { Route as LicensesRouteImport } from './routes/licenses'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SecurityRouteImport } from './routes/security'
@@ -45,6 +46,11 @@ const AccessibilityRoute = AccessibilityRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CloudCallbackRoute = CloudCallbackRouteImport.update({
+  id: '/cloud-callback',
+  path: '/cloud-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LicensesRoute = LicensesRouteImport.update({
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accessibility': typeof AccessibilityRoute
   '/auth': typeof AuthRoute
+  '/cloud-callback': typeof CloudCallbackRoute
   '/licenses': typeof LicensesRoute
   '/privacy': typeof PrivacyRoute
   '/security': typeof SecurityRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accessibility': typeof AccessibilityRoute
   '/auth': typeof AuthRoute
+  '/cloud-callback': typeof CloudCallbackRoute
   '/licenses': typeof LicensesRoute
   '/privacy': typeof PrivacyRoute
   '/security': typeof SecurityRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/accessibility': typeof AccessibilityRoute
   '/auth': typeof AuthRoute
+  '/cloud-callback': typeof CloudCallbackRoute
   '/licenses': typeof LicensesRoute
   '/privacy': typeof PrivacyRoute
   '/security': typeof SecurityRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accessibility'
     | '/auth'
+    | '/cloud-callback'
     | '/licenses'
     | '/privacy'
     | '/security'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accessibility'
     | '/auth'
+    | '/cloud-callback'
     | '/licenses'
     | '/privacy'
     | '/security'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/accessibility'
     | '/auth'
+    | '/cloud-callback'
     | '/licenses'
     | '/privacy'
     | '/security'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AccessibilityRoute: typeof AccessibilityRoute
   AuthRoute: typeof AuthRoute
+  CloudCallbackRoute: typeof CloudCallbackRoute
   LicensesRoute: typeof LicensesRoute
   PrivacyRoute: typeof PrivacyRoute
   SecurityRoute: typeof SecurityRoute
@@ -279,6 +292,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cloud-callback': {
+      id: '/cloud-callback'
+      path: '/cloud-callback'
+      fullPath: '/cloud-callback'
+      preLoaderRoute: typeof CloudCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/licenses': {
@@ -414,6 +434,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AccessibilityRoute: AccessibilityRoute,
   AuthRoute: AuthRoute,
+  CloudCallbackRoute: CloudCallbackRoute,
   LicensesRoute: LicensesRoute,
   PrivacyRoute: PrivacyRoute,
   SecurityRoute: SecurityRoute,

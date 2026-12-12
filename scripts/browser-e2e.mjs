@@ -142,9 +142,9 @@ async function goSettings(page, email, password) {
     await page.getByRole("link", { name: /Settings/ }).click();
   }
   await page.waitForTimeout(1200);
-  // Preferences tab holds account/session/devices/backup sections.
+  // Settings rail: "Sync & devices" holds status/pairing/relays/backup.
   await page
-    .getByRole("button", { name: /Preferences/ })
+    .getByRole("button", { name: /Sync & devices/ })
     .click()
     .catch(() => {});
   await page.waitForTimeout(800);
@@ -436,6 +436,12 @@ try {
   // ---- Delete local data on B, then recover by phrase + resync ----
   try {
     await goSettings(b, EMAIL_A, PASS_B);
+    // Erasure lives under the "Security & data" rail section now.
+    await b
+      .getByRole("button", { name: /Security & data/ })
+      .click()
+      .catch(() => {});
+    await b.waitForTimeout(800);
     await b
       .getByLabel(/Type DELETE/)
       .first()

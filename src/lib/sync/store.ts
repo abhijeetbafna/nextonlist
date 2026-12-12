@@ -31,11 +31,22 @@ function b64ToBytes(b64: string): Uint8Array {
 
 let current: DocHandle | undefined;
 let loading: Promise<DocHandle> | undefined;
-let onChanged: (() => void) | undefined;
+const changeListeners = new Set<() => void>();
 
-/** Registered by the sync layer (avoids a store↔sync import cycle). */
+/** Registered by the sync layer (avoids a store↔sync import cycle). Replaces all listeners. */
 export function setDocChangeListener(fn: (() => void) | undefined): void {
-  onChanged = fn;
+  changeListeners.clear();
+  if (fn) changeListeners.add(fn);
+}
+
+/** Add an extra change listener (e.g. cloud auto-backup). Returns an unsubscribe fn. */
+export function addDocChangeListener(fn: () => void): () => void {
+  changeListeners.add(fn);
+  return () => changeListeners.delete(fn);
+}
+
+function notifyChanged(): void {
+  for (const fn of changeListeners) fn();
 }
 
 export async function loadDoc(): Promise<DocHandle> {
@@ -43,20 +54,25 @@ export async function loadDoc(): Promise<DocHandle> {
   if (!loading) {
     loading = (async () => {
       const stored = await kvGet<string>(DOC_KEY);
+      let needsPersist = false;
       if (!stored) {
         current = await createDoc();
+        needsPersist = true;
       } else {
         try {
           current = await decodeDoc(b64ToBytes(stored));
+          // Decoded straight from storage: re-saving (full Automerge encode +
+          // merge-with-stored) would be pure latency on every unlock.
         } catch (err) {
           // Corrupt snapshot must not brick the app (audit C-2): quarantine the
           // bytes for manual recovery and start from a fresh doc.
           console.error("Local doc snapshot is corrupt; quarantining and starting fresh.", err);
           await kvSet(`automerge-doc-corrupt-${Date.now()}`, stored);
           current = await createDoc();
+          needsPersist = true;
         }
       }
-      await persist();
+      if (needsPersist) await persist();
       return current;
     })();
   }
@@ -104,14 +120,35 @@ export async function mutateDoc(
   const doc = await loadDoc();
   current = await changeDoc(doc, message, mutator);
   await persist();
-  onChanged?.();
+  notifyChanged();
   return docSnapshot(current);
 }
 
 export async function replaceDoc(doc: DocHandle): Promise<LocalDoc> {
   current = doc;
   await persist();
-  onChanged?.();
+  notifyChanged();
+  return docSnapshot(current);
+}
+
+/**
+ * Exact replacement for explicit user-confirmed restore: writes the given doc
+ * verbatim instead of merge-on-persist (which would resurrect replaced-away
+ * records from the stored snapshot). Other open tabs may re-merge their older
+ * in-memory doc on their next write — close other tabs before a replace.
+ */
+export async function replaceDocExact(doc: DocHandle): Promise<LocalDoc> {
+  current = doc;
+  const write = async () => {
+    if (!current) return;
+    await kvSet(DOC_KEY, bytesToB64(await encodeDoc(current)));
+  };
+  if (typeof navigator !== "undefined" && navigator.locks) {
+    await navigator.locks.request("nextonlist-doc-persist", { mode: "exclusive" }, write);
+  } else {
+    await write();
+  }
+  notifyChanged();
   return docSnapshot(current);
 }
 
